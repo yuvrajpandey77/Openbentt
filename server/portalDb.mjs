@@ -10,86 +10,108 @@
 
 import { neon } from "@neondatabase/serverless";
 
+/** @type {Promise<void> | null} */
+let schemaEnsurePromise = null;
+
 /** @param {string} databaseUrl */
 export function sqlClient(databaseUrl) {
   return neon(databaseUrl);
 }
 
-/** @param {string} databaseUrl */
+/**
+ * Bootstrap portal tables once per isolate.
+ * Production already has the schema — fast-path with a single SELECT to avoid
+ * multi-round-trip CREATE storms that time out Vercel Edge/Node functions.
+ * @param {string} databaseUrl
+ */
 export async function ensurePortalSchema(databaseUrl) {
-  const sql = neon(databaseUrl);
+  if (!schemaEnsurePromise) {
+    schemaEnsurePromise = (async () => {
+      const sql = neon(databaseUrl);
+      try {
+        await sql`SELECT 1 FROM portal_users LIMIT 1`;
+        return;
+      } catch {
+        /* tables missing — create below */
+      }
 
-  await sql`
-    CREATE TABLE IF NOT EXISTS portal_users (
-      id BIGSERIAL PRIMARY KEY,
-      username TEXT NOT NULL UNIQUE,
-      email TEXT,
-      password_hash TEXT NOT NULL,
-      display_name TEXT,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS portal_users (
+          id BIGSERIAL PRIMARY KEY,
+          username TEXT NOT NULL UNIQUE,
+          email TEXT,
+          password_hash TEXT NOT NULL,
+          display_name TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+      `;
 
-  await sql`
-    CREATE TABLE IF NOT EXISTS portal_sessions (
-      id TEXT PRIMARY KEY,
-      user_id BIGINT NOT NULL REFERENCES portal_users(id) ON DELETE CASCADE,
-      expires_at TIMESTAMPTZ NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-      user_agent TEXT,
-      ip TEXT
-    )
-  `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS portal_sessions (
+          id TEXT PRIMARY KEY,
+          user_id BIGINT NOT NULL REFERENCES portal_users(id) ON DELETE CASCADE,
+          expires_at TIMESTAMPTZ NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          user_agent TEXT,
+          ip TEXT
+        )
+      `;
 
-  await sql`
-    CREATE TABLE IF NOT EXISTS portal_api_keys (
-      key TEXT PRIMARY KEY,
-      user_id BIGINT NOT NULL REFERENCES portal_users(id) ON DELETE CASCADE,
-      name TEXT NOT NULL DEFAULT 'Openbentt Desktop',
-      access TEXT NOT NULL DEFAULT 'user',
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-      last_used_at TIMESTAMPTZ
-    )
-  `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS portal_api_keys (
+          key TEXT PRIMARY KEY,
+          user_id BIGINT NOT NULL REFERENCES portal_users(id) ON DELETE CASCADE,
+          name TEXT NOT NULL DEFAULT 'Openbentt Desktop',
+          access TEXT NOT NULL DEFAULT 'user',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          last_used_at TIMESTAMPTZ
+        )
+      `;
 
-  await sql`
-    CREATE TABLE IF NOT EXISTS portal_login_sessions (
-      token TEXT PRIMARY KEY,
-      user_id BIGINT REFERENCES portal_users(id) ON DELETE SET NULL,
-      status TEXT NOT NULL DEFAULT 'pending',
-      api_key TEXT,
-      username TEXT,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-      expires_at TIMESTAMPTZ NOT NULL,
-      completed_at TIMESTAMPTZ
-    )
-  `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS portal_login_sessions (
+          token TEXT PRIMARY KEY,
+          user_id BIGINT REFERENCES portal_users(id) ON DELETE SET NULL,
+          status TEXT NOT NULL DEFAULT 'pending',
+          api_key TEXT,
+          username TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          expires_at TIMESTAMPTZ NOT NULL,
+          completed_at TIMESTAMPTZ
+        )
+      `;
 
-  await sql`
-    CREATE TABLE IF NOT EXISTS portal_library_versions (
-      user_id BIGINT PRIMARY KEY REFERENCES portal_users(id) ON DELETE CASCADE,
-      version INTEGER NOT NULL DEFAULT 0,
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS portal_library_versions (
+          user_id BIGINT PRIMARY KEY REFERENCES portal_users(id) ON DELETE CASCADE,
+          version INTEGER NOT NULL DEFAULT 0,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+      `;
 
-  await sql`
-    CREATE TABLE IF NOT EXISTS portal_synced_objects (
-      user_id BIGINT NOT NULL REFERENCES portal_users(id) ON DELETE CASCADE,
-      object_type TEXT NOT NULL,
-      object_key TEXT NOT NULL,
-      version INTEGER NOT NULL,
-      data JSONB NOT NULL,
-      deleted BOOLEAN NOT NULL DEFAULT false,
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-      PRIMARY KEY (user_id, object_type, object_key)
-    )
-  `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS portal_synced_objects (
+          user_id BIGINT NOT NULL REFERENCES portal_users(id) ON DELETE CASCADE,
+          object_type TEXT NOT NULL,
+          object_key TEXT NOT NULL,
+          version INTEGER NOT NULL,
+          data JSONB NOT NULL,
+          deleted BOOLEAN NOT NULL DEFAULT false,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          PRIMARY KEY (user_id, object_type, object_key)
+        )
+      `;
 
-  await sql`CREATE INDEX IF NOT EXISTS portal_sessions_user_idx ON portal_sessions(user_id)`;
-  await sql`CREATE INDEX IF NOT EXISTS portal_api_keys_user_idx ON portal_api_keys(user_id)`;
-  await sql`CREATE INDEX IF NOT EXISTS portal_synced_objects_ver_idx ON portal_synced_objects(user_id, object_type, version)`;
+      await sql`CREATE INDEX IF NOT EXISTS portal_sessions_user_idx ON portal_sessions(user_id)`;
+      await sql`CREATE INDEX IF NOT EXISTS portal_api_keys_user_idx ON portal_api_keys(user_id)`;
+      await sql`CREATE INDEX IF NOT EXISTS portal_synced_objects_ver_idx ON portal_synced_objects(user_id, object_type, version)`;
+    })().catch((err) => {
+      schemaEnsurePromise = null;
+      throw err;
+    });
+  }
+  await schemaEnsurePromise;
 }
 
 /** @param {string} databaseUrl */
