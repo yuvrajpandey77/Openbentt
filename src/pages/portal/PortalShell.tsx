@@ -21,7 +21,7 @@ const DASH_NAV: { id: PortalPanel; label: string }[] = [
   { id: "download", label: "Download desktop" },
 ];
 
-/** Quiet account chrome — closer to Zotero / Openbentt desktop panes than marketing. */
+/** Quiet account chrome — closer to Openbentt desktop panes than marketing. */
 export function PortalShell({
   title,
   children,
@@ -52,6 +52,7 @@ export function PortalShell({
             ))}
           </nav>
           <div className="ob-portal__side-foot">
+            <Link to="/support">Help & Sync</Link>
             <Link to="/">Marketing site</Link>
           </div>
         </aside>

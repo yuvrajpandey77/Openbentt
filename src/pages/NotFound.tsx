@@ -17,6 +17,7 @@ const QUICK_DESKTOP = [
 const QUICK_WEB = [
   { to: "/", label: "Home" },
   { to: "/download", label: "Download" },
+  { to: "/support", label: "Help" },
   { to: "/login", label: "Log in" },
   { to: "/account", label: "Account" },
   { to: "/news", label: "News" },

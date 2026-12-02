@@ -6,7 +6,7 @@ describe("resolveRouteAlias", () => {
     expect(resolveRouteAlias("/voice")).toBe("/agent");
     expect(resolveRouteAlias("/scheduled")).toBe("/tasks");
     expect(resolveRouteAlias("/research")).toBe("/labs");
-    expect(resolveRouteAlias("/help/")).toBe("/settings");
+    expect(resolveRouteAlias("/help/")).toBe("/support");
     expect(resolveRouteAlias("/integrations")).toBe("/download");
   });
 

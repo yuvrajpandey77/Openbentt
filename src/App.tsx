@@ -43,6 +43,7 @@ const SignupPage = lazy(() => import("./pages/portal/SignupPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/portal/ForgotPasswordPage"));
 const ResetPasswordPage = lazy(() => import("./pages/portal/ResetPasswordPage"));
 const AccountPage = lazy(() => import("./pages/portal/AccountPage"));
+const SupportPage = lazy(() => import("./pages/portal/SupportPage"));
 const SetupPage = lazy(() => import("./pages/SetupPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const AgentPage = lazy(() => import("./pages/AgentPage"));
@@ -175,6 +176,46 @@ const App = () => (
                       element={
                         <FeatureErrorBoundary feature="account">
                           <AccountPage />
+                        </FeatureErrorBoundary>
+                      }
+                    />
+                    <Route
+                      path="/support"
+                      element={
+                        <FeatureErrorBoundary feature="support">
+                          <SupportPage />
+                        </FeatureErrorBoundary>
+                      }
+                    />
+                    <Route
+                      path="/support/sync"
+                      element={
+                        <FeatureErrorBoundary feature="support">
+                          <SupportPage />
+                        </FeatureErrorBoundary>
+                      }
+                    />
+                    <Route
+                      path="/support/preferences/:topic"
+                      element={
+                        <FeatureErrorBoundary feature="support">
+                          <SupportPage />
+                        </FeatureErrorBoundary>
+                      }
+                    />
+                    <Route
+                      path="/support/kb/:kb"
+                      element={
+                        <FeatureErrorBoundary feature="support">
+                          <SupportPage />
+                        </FeatureErrorBoundary>
+                      }
+                    />
+                    <Route
+                      path="/support/:topic"
+                      element={
+                        <FeatureErrorBoundary feature="support">
+                          <SupportPage />
                         </FeatureErrorBoundary>
                       }
                     />

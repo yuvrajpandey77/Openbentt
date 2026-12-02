@@ -165,7 +165,7 @@ export function ZoteroConnectionPanel() {
               type="password"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              placeholder="From zotero.org/settings/keys"
+              placeholder="From your Openbentt account API key"
               className="h-8 text-xs"
             />
           </div>

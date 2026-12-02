@@ -457,6 +457,7 @@ export const footerColumns = [
     title: "Also available",
     links: [
       { label: "Log in", to: "/login" },
+      { label: "Help & Sync", to: "/support" },
       { label: "v2.6.4 notes", to: "/news#v2-6-4" },
     ],
   },
@@ -469,6 +470,7 @@ export const footerColumns = [
     links: [
       { label: "GitHub", external: "https://github.com/yuvrajpandey77/Openbentt" },
       { label: "Account", to: "/account" },
+      { label: "Connection errors", to: "/support/kb/connection_error" },
     ],
   },
 ] as const;
