@@ -347,6 +347,12 @@ export async function findApiKey(databaseUrl, key) {
   return rows[0] ?? null;
 }
 
+/** @param {string} databaseUrl @param {string} key */
+export async function deleteApiKey(databaseUrl, key) {
+  const sql = neon(databaseUrl);
+  await sql`DELETE FROM portal_api_keys WHERE key = ${key}`;
+}
+
 /** @param {string} databaseUrl */
 export async function createLoginSession(databaseUrl, { token, expiresAt }) {
   const sql = neon(databaseUrl);

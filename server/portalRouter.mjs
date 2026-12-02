@@ -15,6 +15,7 @@ import {
   deleteAllWebSessionsForUser,
   createApiKey,
   findApiKey,
+  deleteApiKey,
   createLoginSession,
   getLoginSession,
   completeLoginSession,
@@ -452,6 +453,19 @@ async function handleGetKey(request) {
   });
 }
 
+/** Desktop clears the previous key during account switch / re-login. */
+async function handleDeleteKey(request) {
+  const db = await requireDb();
+  const key = apiKeyFromRequest(request);
+  if (key) {
+    await deleteApiKey(db, key);
+  }
+  return new Response(null, {
+    status: 204,
+    headers: { ...corsHeaders(request), "Cache-Control": "no-store" },
+  });
+}
+
 function libraryHeaders(version, extra = {}) {
   return {
     "Content-Type": "application/json; charset=utf-8",
@@ -708,6 +722,9 @@ export async function handlePortalRequest(request, pathname) {
     }
     if (pathname === "/api/zotero/keys/current" && request.method === "GET") {
       return handleGetKey(request);
+    }
+    if (pathname === "/api/zotero/keys/current" && request.method === "DELETE") {
+      return handleDeleteKey(request);
     }
     const userLib = pathname.match(/^\/api\/zotero\/users\/(\d+)(?:\/(.*))?$/);
     if (

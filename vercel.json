@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/zotero/(.*)",
+      "destination": "/api/zotero-gateway?ob_path=$1"
+    },
+    {
       "source": "/((?!api/|assets/).*)",
       "destination": "/index.html"
     }
