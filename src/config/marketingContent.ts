@@ -77,16 +77,19 @@ export const appCardHero = productShots.notebook;
 
 export const launchHero = appCardHero;
 
-/** Overview hero — punchy like a research-assistant tagline, Openbentt product truth */
+/**
+ * Overview hero — short hierarchy:
+ * 1) abstract H1  2) one support line  3) quiet platform meta  4) CTAs
+ */
 export const hero = {
   brand: "Openbentt",
-  headlineBefore: "Your research library, Sync, and local AI — ",
-  headlineEmphasis: "all in Openbentt",
+  headlineBefore: "Your personal ",
+  headlineEmphasis: "research workspace",
   headlineAfter: ".",
-  /** Hand-style subhead under the Caveat hero title */
-  subhead: "Collect and organize on your machine. Optional Sync keeps metadata in a secured cloud — ",
-  subheadEmphasis: "files stay local.",
-  platforms: "Desktop for Linux · Portal on the web",
+  /** One support line — keep short; details live in Meet sections below */
+  subhead: "Library, Sync, and local AI — files stay yours.",
+  subheadEmphasis: "",
+  platforms: "Linux desktop · Web portal",
   terminalLine: "> openbentt · library · sync · chat",
   primaryCta: { label: "Download Openbentt", to: "/download" },
   secondaryCta: { label: "Open portal", to: "/login" },

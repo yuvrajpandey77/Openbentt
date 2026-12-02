@@ -17,14 +17,7 @@ export function MarketingOverviewHero() {
           {hero.headlineAfter}
         </h1>
 
-        {(hero.subhead || hero.subheadEmphasis) && (
-          <p className="ov-hero__subhead font-hand">
-            {hero.subhead}
-            {hero.subheadEmphasis ? (
-              <span className="ov-hero__sub-mark">{hero.subheadEmphasis}</span>
-            ) : null}
-          </p>
-        )}
+        {hero.subhead ? <p className="ov-hero__subhead">{hero.subhead}</p> : null}
 
         {hero.platforms ? <p className="ov-hero__platforms">{hero.platforms}</p> : null}
 

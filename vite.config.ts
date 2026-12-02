@@ -116,9 +116,9 @@ function openbenttSeoPlugin(): Plugin {
         .replace(/\/$/, "");
       const canonical = `${site}/`;
       const ogImage = `${site}/openbentt-og.svg`;
-      const ogTitle = "Openbentt | your research library, Sync, and local AI";
+      const ogTitle = "Openbentt | your personal research workspace";
       const ogDesc =
-        "Collect and organize research on your desktop. Optional Sync stores library metadata in Openbentt’s secured cloud; files stay local. Chat with local models. Manage your account on the web portal.";
+        "Library, Sync, and local AI — files stay yours. Openbentt Desktop for Linux and a web portal for your account.";
       const esc = (s: string) => s.replace(/"/g, "&quot;");
       const lines = [
         `    <link rel="canonical" href="${canonical}" />`,
@@ -136,7 +136,7 @@ function openbenttSeoPlugin(): Plugin {
         `    <meta property="og:image" content="${ogImage}" />`,
         `    <meta property="og:image:width" content="1200" />`,
         `    <meta property="og:image:height" content="630" />`,
-        `    <meta property="og:image:alt" content="Openbentt — your research library, Sync, and local AI" />`,
+        `    <meta property="og:image:alt" content="Openbentt — your personal research workspace" />`,
         `    <meta property="og:site_name" content="Openbentt" />`,
         `    <meta property="og:locale" content="en_US" />`,
         `    <meta name="twitter:card" content="summary_large_image" />`,

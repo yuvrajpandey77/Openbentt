@@ -208,7 +208,7 @@ export function MarketingShell({
                   <span className="ov-footer__brand-name font-hand">Openbentt</span>
                 </Link>
                 <p className="ov-footer__tagline font-hand">
-                  Your research library, Sync, and local AI — <em>all in Openbentt</em>.
+                  Your personal <em>research workspace</em>.
                 </p>
                 <p className="ov-footer__blurb">
                   Openbentt Desktop + portal. Issues:{" "}
