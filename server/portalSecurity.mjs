@@ -1,12 +1,24 @@
 /**
  * Password hashing, tokens, and in-process rate limits for the portal APIs.
+ * Uses Web Crypto so handlers can run on Vercel Edge (same as download-signup).
  */
 
-import { randomBytes, timingSafeEqual } from "node:crypto";
 import bcrypt from "bcryptjs";
 
 const BCRYPT_ROUNDS = 12;
 const buckets = new Map();
+
+function randomBytes(size) {
+  const out = new Uint8Array(size);
+  crypto.getRandomValues(out);
+  return out;
+}
+
+function bytesToBase64Url(bytes) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
 
 /**
  * @param {string} password
@@ -27,12 +39,12 @@ export async function verifyPassword(password, hash) {
 
 /** @param {number} bytes */
 export function randomToken(bytes = 32) {
-  return randomBytes(bytes).toString("base64url");
+  return bytesToBase64Url(randomBytes(bytes));
 }
 
 /** Desktop API keys look like Zotero keys (24+ chars alphanumeric). */
 export function randomApiKey() {
-  return randomBytes(18).toString("base64url").replace(/[^a-zA-Z0-9]/g, "A").slice(0, 24);
+  return bytesToBase64Url(randomBytes(18)).replace(/[^a-zA-Z0-9]/g, "A").slice(0, 24);
 }
 
 /**
@@ -104,8 +116,12 @@ export function clearCookie(name, { secure }) {
 }
 
 export function timingSafeStringEqual(a, b) {
-  const ba = Buffer.from(String(a));
-  const bb = Buffer.from(String(b));
-  if (ba.length !== bb.length) return false;
-  return timingSafeEqual(ba, bb);
+  const sa = String(a);
+  const sb = String(b);
+  if (sa.length !== sb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < sa.length; i += 1) {
+    diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+  }
+  return diff === 0;
 }
