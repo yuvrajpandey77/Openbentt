@@ -224,7 +224,8 @@ const AppLayout: React.FC = () => {
     openCodeLayer.opencodeInstalled ||
     openCodeLayer.checking;
   if (!canSendChat(apiConfig) && !localAIUsable && !layerUsable) {
-    return <Navigate to="/setup" replace />;
+    // Desktop: first-run provider wizard. Web: never dump marketing visitors into Electron setup.
+    return <Navigate to={isDesktopApp() ? "/setup" : "/download"} replace />;
   }
 
   return (

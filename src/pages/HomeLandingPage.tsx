@@ -1,10 +1,7 @@
 import React, { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { MarketingShell } from "@/components/marketing/MarketingShell";
-import { MarketingModeSections } from "@/components/marketing/MarketingModeSections";
 import { MarketingOverviewHero } from "@/components/marketing/MarketingOverviewHero";
-import { MarketingUseStrip } from "@/components/marketing/MarketingUseStrip";
-import { NewsStrip } from "@/components/marketing/NewsStrip";
 import { useSuggestedDownload } from "@/components/marketing/useSuggestedDownload";
 import { useDownloadSignup } from "@/components/marketing/DownloadSignupProvider";
 import { mission } from "@/config/marketingContent";
@@ -20,9 +17,6 @@ const HomeLandingPage: React.FC = () => {
     <MarketingShell homeAnchors overview>
       <main className="ov-main">
         <MarketingOverviewHero />
-        <MarketingModeSections />
-        <MarketingUseStrip />
-        <NewsStrip compact />
         <HomeMissionCta />
       </main>
     </MarketingShell>
@@ -75,17 +69,10 @@ function HomeMissionCta() {
             </Link>
           )}
           <Link
-            to="/download"
+            to="/login"
             className="ov-btn-text"
-            onClick={() =>
-              trackDownloadClick({
-                assetId: "download_page",
-                platform: suggested?.platform ?? "unknown",
-                source: "home_cta",
-              })
-            }
           >
-            All platforms →
+            Log in →
           </Link>
         </div>
       </div>

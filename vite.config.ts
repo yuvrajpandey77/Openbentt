@@ -36,44 +36,55 @@ function loadLocalEnvFiles() {
 loadLocalEnvFiles();
 
 /**
- * Local `/api/download-signup` for `vite` / `vite preview` (Vercel Edge handler is used in prod).
+ * Local API routes for `vite` / `vite preview`:
+ * - /api/download-signup (Edge handler)
+ * - /api/auth/* and /api/zotero/* (portal + desktop sync login)
  */
-function downloadSignupDevPlugin(): Plugin {
+function openbenttApiDevPlugin(): Plugin {
   const mount = (middlewares: Connect.Server) => {
     middlewares.use(async (req, res, next) => {
-      const url = req.url?.split("?")[0] ?? "";
-      if (url !== "/api/download-signup") return next();
-      if (req.method === "OPTIONS") {
-        res.statusCode = 204;
-        res.setHeader("Access-Control-Allow-Origin", "*");
-        res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-        res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-        res.end();
-        return;
-      }
-      if (req.method !== "POST") {
-        res.statusCode = 405;
-        res.setHeader("Content-Type", "application/json");
-        res.end(JSON.stringify({ ok: false, error: "method_not_allowed" }));
-        return;
-      }
+      const pathname = req.url?.split("?")[0] ?? "";
+      const isDownload = pathname === "/api/download-signup";
+      const isPortal =
+        pathname.startsWith("/api/auth/") || pathname.startsWith("/api/zotero/");
+      if (!isDownload && !isPortal) return next();
+
       try {
         const chunks: Buffer[] = [];
         for await (const chunk of req) chunks.push(Buffer.from(chunk));
-        const raw = Buffer.concat(chunks).toString("utf8");
-        const { default: handler } = await import("./api/download-signup.ts");
-        const response = await handler(
-          new Request("http://127.0.0.1/api/download-signup", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: raw,
-          })
-        );
+        const raw = Buffer.concat(chunks);
+        const host = req.headers.host || "127.0.0.1:8080";
+        const headers = new Headers();
+        for (const [k, v] of Object.entries(req.headers)) {
+          if (typeof v === "string") headers.set(k, v);
+          else if (Array.isArray(v)) headers.set(k, v.join(","));
+        }
+        const request = new Request(`http://${host}${req.url || pathname}`, {
+          method: req.method || "GET",
+          headers,
+          body: ["GET", "HEAD"].includes(req.method || "GET") ? undefined : raw,
+        });
+
+        let response: Response;
+        if (isDownload) {
+          const { default: handler } = await import("./api/download-signup.ts");
+          response = await handler(request);
+        } else {
+          const { handlePortalRequest } = await import("./server/portalRouter.mjs");
+          response = await handlePortalRequest(request, pathname);
+        }
+
         res.statusCode = response.status;
-        response.headers.forEach((value, key) => res.setHeader(key, value));
+        response.headers.forEach((value, key) => {
+          if (key.toLowerCase() === "set-cookie") {
+            res.appendHeader(key, value);
+          } else {
+            res.setHeader(key, value);
+          }
+        });
         res.end(Buffer.from(await response.arrayBuffer()));
       } catch (err) {
-        console.error("[download-signup-dev]", err);
+        console.error("[openbentt-api-dev]", err);
         res.statusCode = 500;
         res.setHeader("Content-Type", "application/json");
         res.end(JSON.stringify({ ok: false, error: "internal" }));
@@ -82,7 +93,7 @@ function downloadSignupDevPlugin(): Plugin {
   };
 
   return {
-    name: "openbentt-download-signup-dev",
+    name: "openbentt-api-dev",
     configureServer(server) {
       mount(server.middlewares);
     },
@@ -113,7 +124,7 @@ function openbenttSeoPlugin(): Plugin {
         `    <link rel="canonical" href="${canonical}" />`,
         `    <link rel="manifest" href="/site.webmanifest" />`,
         `    <link rel="apple-touch-icon" href="/openbentt-logo.svg" />`,
-        `    <meta name="theme-color" content="#facc15" />`,
+        `    <meta name="theme-color" content="#16161a" />`,
         `    <meta name="color-scheme" content="dark light" />`,
         `    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />`,
         `    <meta name="application-name" content="Openbentt" />`,
@@ -222,7 +233,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     openbenttSeoPlugin(),
     openbenttCspPlugin(),
-    downloadSignupDevPlugin(),
+    openbenttApiDevPlugin(),
     mode === "development" && componentTagger(),
   ].filter(Boolean),
   resolve: {

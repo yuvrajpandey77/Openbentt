@@ -97,53 +97,51 @@
   }
 
   /*
-   * App shell — Gothic Dark (projects, notebook, chat, setup).
+   * App shell — Openbentt desktop surfaces (Zotero chrome tokens).
    * html.app-shell-route covers Radix portals; .app-shell covers in-tree UI.
-   * Marketing / landing keeps :root purple theme untouched.
    *
-   * Tokens are HSL triplets (Tailwind v3 hsl(var(--x) / <alpha>) modifiers).
-   * Origin hex: bg #101314 · elevated #1a1d20 · card #24292D · text #E8F1F6 ·
-   * muted #96A0AB · dim #495056 · accent #a3c987 (sage) · rose #c6a6a2.
+   * Origin hex: bg #1e1e1e · deep #181818 · elevated #252526 · text #e8e8e8 ·
+   * muted #9d9d9d · brand yellow #FFC83D (logo only; UI stays quiet).
    */
   html.app-shell-route,
   .app-shell {
     color-scheme: dark;
-    --background: 0 0% 9%; /* #171717 */
-    --foreground: 0 0% 93%; /* #F5F5F5 */
+    --background: 0 0% 12%; /* #1e1e1e */
+    --foreground: 0 0% 91%; /* #e8e8e8 */
 
-    --card: 0 0% 10%; /* #202020 elevated surface */
-    --card-foreground: 0 0% 93%;
+    --card: 0 0% 14.5%; /* #252526 elevated */
+    --card-foreground: 0 0% 91%;
 
-    --popover: 0 0% 10%;
-    --popover-foreground: 0 0% 93%;
+    --popover: 0 0% 14.5%;
+    --popover-foreground: 0 0% 91%;
 
-    --primary: 0 0% 93%; /* #F5F5F5 - neutral primary */
-    --primary-foreground: 0 0% 9%;
+    --primary: 0 0% 91%;
+    --primary-foreground: 0 0% 12%;
 
-    --secondary: 0 0% 11%; /* #303030 active */
-    --secondary-foreground: 0 0% 93%;
+    --secondary: 0 0% 16%; /* hover-ish */
+    --secondary-foreground: 0 0% 91%;
 
-    --muted: 0 0% 11%; /* #353535 composer */
-    --muted-foreground: 0 0% 71%; /* #999999 */
+    --muted: 0 0% 9.4%; /* #181818 deep */
+    --muted-foreground: 0 0% 62%; /* #9d9d9d */
 
-    --accent: 0 0% 10%;
-    --accent-foreground: 0 0% 93%;
+    --accent: 0 0% 14.5%;
+    --accent-foreground: 0 0% 91%;
 
     --destructive: 0 60% 50%;
     --destructive-foreground: 0 0% 95%;
 
-    --border: 0 0% 12%; /* #303030 */
-    --input: 0 0% 11%;
-    --ring: 0 0% 75%;
+    --border: 0 0% 17%; /* #2b2b2b */
+    --input: 0 0% 14.5%;
+    --ring: 0 0% 70%;
 
-    --sidebar-background: 0 0% 9%; /* #171717 */
-    --sidebar-foreground: 0 0% 93%;
-    --sidebar-primary: 0 0% 93%;
-    --sidebar-primary-foreground: 0 0% 9%;
-    --sidebar-accent: 0 0% 10%;
-    --sidebar-accent-foreground: 0 0% 93%;
-    --sidebar-border: 0 0% 12%;
-    --sidebar-ring: 0 0% 75%;
+    --sidebar-background: 0 0% 9.4%; /* #181818 */
+    --sidebar-foreground: 0 0% 91%;
+    --sidebar-primary: 0 0% 91%;
+    --sidebar-primary-foreground: 0 0% 12%;
+    --sidebar-accent: 0 0% 14.5%;
+    --sidebar-accent-foreground: 0 0% 91%;
+    --sidebar-border: 0 0% 17%;
+    --sidebar-ring: 0 0% 70%;
 
     --radius: 0.5rem;
 
@@ -720,9 +718,9 @@
 
   /* Overview is dark even when the home canvas token is light. */
   .marketing-page--overview.marketing-page--home > footer {
-    background: #121212;
-    color: #fff;
-    border-top-color: rgba(255, 255, 255, 0.16);
+    background: #181818;
+    color: #e8e8e8;
+    border-top-color: rgba(255, 255, 255, 0.12);
   }
 
   body:has(.marketing-page--home) {
@@ -1485,44 +1483,43 @@
     }
   }
 
-  /* ── ChatGPT-overview–inspired landing (always dark canvas) ──
-     prism.openai.com uses proprietary CrixetSans. Marketing uses Geist. */
+  /* ── Marketing overview — Openbentt desktop surfaces (quiet dark) ──
+     Matches Zotero openbentt chrome: #1e1e1e / #181818 / #252526.
+     Brand yellow #FFC83D as a thin accent only (underline / mark), never a text fill. */
   .marketing-page--overview {
     color-scheme: dark;
-    --ov-bg: 0 0% 7%;
-    --ov-fg: 0 0% 98%;
-    --ov-muted: 0 0% 68%;
-    --ov-line: 0 0% 18%;
-    --ov-panel: 0 0% 11%;
-    --ov-elev: 0 0% 13%;
-    --background: 0 0% 7%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 11%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 11%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 7%;
-    --secondary: 0 0% 14%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14%;
-    --muted-foreground: 0 0% 68%;
-    --accent: 0 0% 14%;
-    --accent-foreground: 0 0% 98%;
-    --border: 0 0% 22%;
-    --input: 0 0% 18%;
-    --ring: 0 0% 80%;
-    --mkt-canvas: 0 0% 7%;
-    --mkt-band: 0 0% 7%;
-    --mkt-terminal-bg: 0 0% 8%;
-    --mkt-terminal-fg: 0 0% 92%;
+    --ov-bg: 0 0% 12%; /* #1e1e1e */
+    --ov-fg: 0 0% 91%; /* #e8e8e8 */
+    --ov-muted: 0 0% 62%; /* #9d9d9d */
+    --ov-line: 0 0% 17%; /* #2b2b2b */
+    --ov-panel: 0 0% 9.4%; /* #181818 */
+    --ov-elev: 0 0% 14.5%; /* #252526 */
+    --background: 0 0% 12%;
+    --foreground: 0 0% 91%;
+    --card: 0 0% 14.5%;
+    --card-foreground: 0 0% 91%;
+    --popover: 0 0% 14.5%;
+    --popover-foreground: 0 0% 91%;
+    --primary: 0 0% 91%;
+    --primary-foreground: 0 0% 12%;
+    --secondary: 0 0% 16%;
+    --secondary-foreground: 0 0% 91%;
+    --muted: 0 0% 14.5%;
+    --muted-foreground: 0 0% 62%;
+    --accent: 0 0% 14.5%;
+    --accent-foreground: 0 0% 91%;
+    --border: 0 0% 17%;
+    --input: 0 0% 14.5%;
+    --ring: 0 0% 70%;
+    --mkt-canvas: 0 0% 12%;
+    --mkt-band: 0 0% 9.4%;
+    --mkt-terminal-bg: 0 0% 9.4%;
+    --mkt-terminal-fg: 0 0% 91%;
     --mkt-terminal-muted: 0 0% 62%;
     --font-display: "Geist", Inter, "Noto Sans", system-ui, sans-serif;
     --font-caveat: "Caveat", "Segoe Print", "Comic Sans MS", cursive;
-    --ov-yellow: #facc15;
-    --ov-yellow-deep: #eab308;
-    --ov-lime: #bbf7d0;
-    --ov-lime-deep: #86efac;
+    --ov-brand: #ffc83d;
+    --ov-brand-ink: #1e1e1e;
     background: hsl(var(--ov-bg));
     color: hsl(var(--ov-fg));
     scroll-padding-top: 4.5rem;
@@ -1545,81 +1542,61 @@
     font-synthesis: none;
   }
 
-  /* Branded boot / route / workspace loader */
+  /* Branded boot / route / workspace loader — logo mark, calm sans */
   .ob-boot {
-    background:
-      radial-gradient(ellipse 55% 40% at 15% 20%, rgba(250, 204, 21, 0.12), transparent 65%),
-      radial-gradient(ellipse 45% 40% at 90% 80%, rgba(134, 239, 172, 0.1), transparent 60%),
-      #0c0c0c;
+    background: #1e1e1e;
   }
 
-  .ob-boot__mark {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-  }
-
-  .ob-boot__dot {
-    width: 0.65rem;
-    height: 0.65rem;
-    border-radius: 999px;
-    animation: ob-boot-bounce 1s ease-in-out infinite;
-  }
-
-  .ob-boot__dot--y {
-    background: #facc15;
-  }
-
-  .ob-boot__dot--g {
-    background: #86efac;
-    animation-delay: 0.15s;
-  }
-
-  .ob-boot__dot--y + .ob-boot__dot--g + .ob-boot__dot--y {
-    animation-delay: 0.3s;
+  .ob-boot__logo {
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 0.7rem;
+    display: block;
+    animation: ob-boot-pulse 1.6s ease-in-out infinite;
   }
 
   .ob-boot__title {
     margin: 0;
-    font-size: clamp(2.5rem, 8vw, 3.75rem);
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: 0.01em;
-    color: #fff;
+    font-family: "Geist", Inter, "Noto Sans", system-ui, sans-serif;
+    font-size: clamp(1.35rem, 3.5vw, 1.75rem);
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: #f4f4f5;
   }
 
   .ob-boot__sub {
     margin: 0;
     max-width: 22rem;
-    font-size: clamp(1.15rem, 3.5vw, 1.55rem);
-    font-weight: 600;
-    line-height: 1.25;
-    letter-spacing: 0.01em;
-    color: #bbf7d0;
+    font-family: "Geist", Inter, "Noto Sans", system-ui, sans-serif;
+    font-size: 0.92rem;
+    font-weight: 450;
+    line-height: 1.4;
+    letter-spacing: 0;
+    color: rgba(255, 255, 255, 0.5);
   }
 
-  @keyframes ob-boot-bounce {
+  @keyframes ob-boot-pulse {
     0%,
-    80%,
     100% {
-      transform: translateY(0);
-      opacity: 0.55;
+      opacity: 0.85;
+      transform: scale(1);
     }
-    40% {
-      transform: translateY(-6px);
+    50% {
       opacity: 1;
+      transform: scale(1.03);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ob-boot__dot {
+    .ob-boot__logo {
       animation: none;
       opacity: 1;
     }
   }
 
   body:has(.marketing-page--overview) {
-    background: hsl(0 0% 8%);
+    background: #1e1e1e;
   }
 
   .marketing-page--overview .marketing-glow,
@@ -1634,7 +1611,7 @@
   }
 
   .ov-header--scrolled {
-    background: hsl(0 0% 8% / 0.92);
+    background: color-mix(in srgb, #1e1e1e 92%, transparent);
     backdrop-filter: blur(14px);
     border-bottom-color: hsl(var(--ov-line));
   }
@@ -1667,22 +1644,21 @@
   }
 
   .ov-hero__emphasis {
-    color: #0f172a;
+    color: #fff;
     font-weight: 700;
-    /* Extra right pad so Caveat glyphs (e.g. final “b”) stay inside the marker */
-    padding: 0.08em 0.42em 0.06em 0.22em;
-    margin: 0 0.04em;
-    border-radius: 0.14em;
+    margin: 0 0.02em;
+    padding: 0 0.02em 0.14em;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
-    background: linear-gradient(108deg, #fb923c 0%, #f97316 100%);
-    background-size: 100% 0.78em;
+    /* Hairline brand-yellow underline — never a fill behind the words */
+    background-image: linear-gradient(var(--ov-brand), var(--ov-brand));
+    background-size: 100% 2px;
     background-repeat: no-repeat;
-    background-position: 0 72%;
+    background-position: 0 100%;
   }
 
   .ov-hero__subhead {
-    @apply mt-5 max-w-[28ch] text-[1.55rem] leading-snug text-white/90 sm:text-2xl md:mt-6 md:text-[1.85rem];
+    @apply mt-5 max-w-[32ch] text-[1.55rem] leading-snug text-white/90 sm:text-2xl md:mt-6 md:text-[1.85rem];
     font-family: var(--font-caveat);
     font-weight: 600;
   }
@@ -1690,12 +1666,11 @@
   .ov-hero__sub-mark {
     font-weight: 700;
     color: #fff;
-    padding: 0 0.04em;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8 C 20 2, 40 11, 60 6 S 100 2, 118 8' fill='none' stroke='%2338bdf8' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E");
+    padding: 0 0.04em 0.12em;
+    background-image: linear-gradient(var(--ov-brand), var(--ov-brand));
     background-repeat: no-repeat;
     background-position: 0 100%;
-    background-size: 100% 0.38em;
-    padding-bottom: 0.12em;
+    background-size: 100% 2px;
   }
 
   .ov-hero__cta {
@@ -1727,7 +1702,8 @@
   }
 
   .ov-window {
-    @apply overflow-hidden rounded-2xl border border-white/10 bg-[#141414] shadow-[0_40px_100px_-40px_rgba(0,0,0,0.85)];
+    @apply overflow-hidden rounded-2xl border border-white/10 shadow-[0_40px_100px_-40px_rgba(0,0,0,0.85)];
+    background: #252526;
   }
 
   .ov-window__chrome {
@@ -1819,8 +1795,8 @@
   }
 
   .ov-modes__nav-item--active {
-    color: var(--ov-yellow);
-    border-bottom-color: color-mix(in srgb, var(--ov-yellow) 55%, transparent);
+    color: #e8e8e8;
+    border-bottom-color: rgba(255, 255, 255, 0.35);
   }
 
   .ov-modes__copy {
@@ -1837,7 +1813,7 @@
 
   .ov-modes__blurb {
     @apply mt-3 text-xl md:text-2xl;
-    color: var(--ov-lime);
+    color: rgba(255, 255, 255, 0.72);
     font-family: var(--font-caveat);
     font-weight: 600;
     letter-spacing: 0.01em;
@@ -1849,11 +1825,11 @@
 
   .ov-link {
     @apply mt-6 inline-flex text-sm font-semibold transition;
-    color: var(--ov-yellow);
+    color: rgba(255, 255, 255, 0.78);
   }
 
   .ov-link:hover {
-    color: var(--ov-lime);
+    color: #fff;
   }
 
   .ov-modes__visual {
@@ -1862,7 +1838,7 @@
 
   .ov-modes__stage {
     display: grid;
-    background: #101010;
+    background: #181818;
   }
 
   .ov-modes__shot {
@@ -1954,9 +1930,7 @@
 
   .ov-uses {
     @apply relative overflow-hidden border-t border-white/10 py-20 md:py-28;
-    background:
-      radial-gradient(ellipse 60% 50% at 10% 20%, color-mix(in srgb, var(--ov-yellow) 14%, transparent), transparent 70%),
-      radial-gradient(ellipse 50% 45% at 90% 80%, color-mix(in srgb, var(--ov-lime) 12%, transparent), transparent 68%);
+    background: #181818;
   }
 
   .ov-uses__heading {
@@ -1967,14 +1941,9 @@
   }
 
   .ov-uses__heading .ov-mark-yellow {
-    color: #0f172a;
-    padding: 0.05em 0.28em 0.02em;
-    background: linear-gradient(104deg, var(--ov-yellow), var(--ov-yellow-deep));
-    background-size: 100% 0.72em;
-    background-repeat: no-repeat;
-    background-position: 0 78%;
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+    color: inherit;
+    padding: 0;
+    background: none;
   }
 
   .ov-uses__rail {
@@ -1982,32 +1951,27 @@
   }
 
   .ov-uses__card {
-    @apply relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035] px-6 py-6 transition-all duration-300 md:px-7 md:py-7;
+    @apply relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 px-6 py-6 transition-all duration-300 md:px-7 md:py-7;
+    background: #252526;
   }
 
   .ov-uses__card::before {
-    content: "";
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: 100%;
-    height: 3px;
-    background: linear-gradient(90deg, var(--ov-yellow), var(--ov-lime));
-    opacity: 0.85;
+    content: none;
   }
 
   .ov-uses__card:nth-child(even)::before {
-    background: linear-gradient(90deg, var(--ov-lime), var(--ov-yellow));
+    content: none;
   }
 
   .ov-uses__card:hover {
-    border-color: color-mix(in srgb, var(--ov-lime) 45%, white 20%);
-    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.22);
+    background: #2a2a2a;
     transform: translateY(-2px);
   }
 
   .ov-uses__label {
     @apply text-[0.72rem] font-semibold uppercase tracking-[0.16em];
-    color: var(--ov-yellow);
+    color: rgba(255, 255, 255, 0.5);
   }
 
   .ov-uses__card h3 {
@@ -2018,7 +1982,7 @@
 
   .ov-uses__detail {
     @apply mt-3 text-[1.05rem] leading-snug;
-    color: var(--ov-lime);
+    color: rgba(255, 255, 255, 0.65);
     font-family: var(--font-caveat);
     font-weight: 600;
   }
@@ -2029,9 +1993,7 @@
 
   .ov-dl {
     @apply relative pb-24 pt-10 md:pb-32 md:pt-14;
-    background:
-      radial-gradient(ellipse 55% 40% at 0% 0%, color-mix(in srgb, var(--ov-yellow) 12%, transparent), transparent 65%),
-      radial-gradient(ellipse 50% 40% at 100% 10%, color-mix(in srgb, var(--ov-lime) 10%, transparent), transparent 60%);
+    background: #1e1e1e;
   }
 
   .ov-dl__head h1 {
@@ -2042,12 +2004,12 @@
 
   .ov-dl__version {
     @apply text-[0.78rem] font-semibold uppercase tracking-[0.16em];
-    color: var(--ov-lime);
+    color: rgba(255, 255, 255, 0.55);
   }
 
   .ov-dl__stats {
     @apply mt-3 text-lg font-semibold tracking-normal md:text-xl;
-    color: color-mix(in srgb, var(--ov-yellow) 85%, white);
+    color: rgba(255, 255, 255, 0.78);
   }
 
   .ov-dl__hint {
@@ -2064,11 +2026,11 @@
 
   .ov-dl__dl-btn {
     @apply bg-transparent p-0 text-sm font-semibold underline-offset-4;
-    color: var(--ov-lime);
+    color: rgba(255, 255, 255, 0.72);
   }
 
   .ov-dl__dl-btn:hover {
-    color: var(--ov-yellow);
+    color: #fff;
     text-decoration: underline;
   }
 
@@ -2085,7 +2047,7 @@
   }
 
   .ov-signup__input:focus {
-    border-color: color-mix(in srgb, var(--ov-lime) 55%, white 20%);
+    border-color: rgba(255, 255, 255, 0.35);
   }
 
   .ov-signup__input::placeholder {
@@ -2105,7 +2067,7 @@
   }
 
   .ov-signup__check input {
-    accent-color: #86efac;
+    accent-color: #ffc83d;
   }
 
   .ov-signup__error {
@@ -2133,28 +2095,23 @@
   }
 
   .ov-dl__card {
-    @apply relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035] px-5 py-5 transition-all duration-300 md:px-6 md:py-6;
+    @apply relative overflow-hidden rounded-2xl border border-white/10 px-5 py-5 transition-all duration-300 md:px-6 md:py-6;
+    background: #252526;
   }
 
   .ov-dl__card::before {
-    content: "";
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: 100%;
-    height: 3px;
-    background: linear-gradient(90deg, var(--ov-yellow), var(--ov-lime));
-    opacity: 0.8;
+    content: none;
   }
 
   .ov-dl__card:hover {
-    border-color: color-mix(in srgb, var(--ov-yellow) 40%, white 15%);
-    background: rgba(255, 255, 255, 0.055);
+    border-color: rgba(255, 255, 255, 0.22);
+    background: #2a2a2a;
   }
 
   .ov-dl__card--here {
-    border-color: color-mix(in srgb, var(--ov-lime) 55%, white 10%);
-    background: color-mix(in srgb, var(--ov-lime) 8%, transparent);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ov-lime) 25%, transparent);
+    border-color: rgba(255, 255, 255, 0.28);
+    background: #252526;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
   }
 
   .ov-dl__card-top {
@@ -2169,13 +2126,14 @@
 
   .ov-dl__card-top span {
     @apply rounded-full px-2.5 py-0.5 text-[0.68rem] font-semibold uppercase tracking-[0.12em];
-    color: #0f172a;
-    background: var(--ov-yellow);
+    color: #e8e8e8;
+    background: #2a2a2a;
+    border: 1px solid rgba(255, 255, 255, 0.12);
   }
 
   .ov-dl__meta {
     @apply mt-1 text-sm;
-    color: var(--ov-lime);
+    color: rgba(255, 255, 255, 0.55);
   }
 
   .ov-dl__card ul {
@@ -2187,12 +2145,13 @@
   }
 
   .ov-dl__card li a {
-    @apply inline-flex h-8 shrink-0 items-center rounded-full px-3 text-xs font-semibold text-black transition;
-    background: var(--ov-yellow);
+    @apply inline-flex h-8 shrink-0 items-center rounded-full px-3 text-xs font-semibold transition;
+    background: #f4f4f5;
+    color: #1e1e1e;
   }
 
   .ov-dl__card li a:hover {
-    background: var(--ov-lime);
+    background: #fff;
   }
 
   .ov-dl__soon {
@@ -2205,8 +2164,7 @@
 
   .ov-news {
     @apply relative border-t border-white/10 py-20 md:py-24;
-    background:
-      radial-gradient(ellipse 45% 50% at 85% 30%, color-mix(in srgb, var(--ov-lime) 10%, transparent), transparent 70%);
+    background: #181818;
   }
 
   .ov-news__head {
@@ -2224,12 +2182,12 @@
   }
 
   .ov-news__links a {
-    color: var(--ov-yellow);
+    color: rgba(255, 255, 255, 0.72);
     transition: color 150ms ease;
   }
 
   .ov-news__links a:hover {
-    color: var(--ov-lime);
+    color: #fff;
   }
 
   .ov-news__list {
@@ -2246,14 +2204,12 @@
 
   .ov-news__list time {
     @apply shrink-0 text-sm;
-    color: var(--ov-lime);
+    color: rgba(255, 255, 255, 0.45);
   }
 
   .ov-cta {
     @apply relative overflow-hidden border-t border-white/10 py-24 md:py-32;
-    background:
-      radial-gradient(ellipse 70% 60% at 50% 100%, color-mix(in srgb, var(--ov-yellow) 16%, transparent), transparent 70%),
-      radial-gradient(ellipse 50% 50% at 20% 0%, color-mix(in srgb, var(--ov-lime) 12%, transparent), transparent 65%);
+    background: #1e1e1e;
   }
 
   .ov-cta__inner {
@@ -2270,19 +2226,19 @@
   .ov-cta__inner p,
   .ov-cta__sub {
     @apply mt-5 max-w-xl text-xl md:text-2xl;
-    color: var(--ov-lime);
+    color: rgba(255, 255, 255, 0.65);
     font-family: var(--font-caveat);
     font-weight: 600;
     letter-spacing: 0.01em;
   }
 
   .ov-cta .ov-btn-primary {
-    background: var(--ov-yellow);
-    color: #0f172a;
+    background: #f4f4f5;
+    color: #1e1e1e;
   }
 
   .ov-cta .ov-btn-primary:hover {
-    background: var(--ov-lime);
+    background: #fff;
   }
 
   .ov-footer {
@@ -2290,19 +2246,16 @@
     z-index: 10;
     overflow: hidden;
     border-top: none;
-    background:
-      radial-gradient(ellipse 50% 60% at 0% 100%, color-mix(in srgb, var(--ov-yellow) 12%, transparent), transparent 65%),
-      radial-gradient(ellipse 45% 55% at 100% 0%, color-mix(in srgb, var(--ov-lime) 10%, transparent), transparent 60%),
-      #0c0c0c !important;
-    color: #fff;
+    background: #181818 !important;
+    color: #e8e8e8;
   }
 
   .ov-footer::before {
     content: "";
     position: absolute;
     inset: 0 0 auto 0;
-    height: 3px;
-    background: linear-gradient(90deg, var(--ov-yellow), var(--ov-lime), var(--ov-yellow));
+    height: 1px;
+    background: rgba(255, 255, 255, 0.12);
   }
 
   .ov-footer__inner {
@@ -2332,17 +2285,14 @@
     @apply text-xl leading-snug md:text-2xl;
     font-family: var(--font-caveat);
     font-weight: 600;
-    color: var(--ov-lime);
+    color: rgba(255, 255, 255, 0.72);
   }
 
   .ov-footer__tagline em {
-    font-style: normal;
-    color: #0f172a;
-    padding: 0.04em 0.22em 0.02em;
-    background: linear-gradient(104deg, var(--ov-yellow), var(--ov-yellow-deep));
-    background-size: 100% 0.7em;
-    background-repeat: no-repeat;
-    background-position: 0 78%;
+    font-style: italic;
+    color: rgba(255, 255, 255, 0.9);
+    padding: 0;
+    background: none;
   }
 
   .ov-footer__blurb {
@@ -2350,7 +2300,7 @@
   }
 
   .ov-footer__blurb a {
-    color: var(--ov-yellow) !important;
+    color: rgba(255, 255, 255, 0.85) !important;
     text-decoration: underline;
     text-underline-offset: 3px;
   }
@@ -2367,13 +2317,13 @@
   }
 
   .ov-footer a:hover:not(.ov-footer__cta) {
-    color: var(--ov-lime) !important;
+    color: #fff !important;
   }
 
   .ov-footer .ov-footer__heading {
     @apply mb-4 text-lg font-bold;
     font-family: var(--font-caveat);
-    color: var(--ov-yellow) !important;
+    color: rgba(255, 255, 255, 0.9) !important;
     letter-spacing: 0.02em;
   }
 
@@ -2391,13 +2341,13 @@
 
   .ov-footer__cta {
     @apply inline-flex h-10 items-center rounded-full px-5 text-sm font-semibold transition;
-    background: var(--ov-yellow);
-    color: #0f172a !important;
+    background: #f4f4f5;
+    color: #1e1e1e !important;
   }
 
   .ov-footer__cta:hover {
-    background: var(--ov-lime-deep);
-    color: #0f172a !important;
+    background: #fff;
+    color: #1e1e1e !important;
   }
 
   /* Unified research workspace — focus rings and distraction-free chrome */
@@ -2668,4 +2618,485 @@
 .marketing-page--overview .ov-mode-tab:focus-visible {
   outline: none;
   box-shadow: none;
+}
+
+/* —— Openbentt portal (desktop-aligned quiet library chrome) —— */
+.ob-portal {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #1e1e1e;
+  color: #e8e8e8;
+  font-family: "Geist", Inter, "Noto Sans", system-ui, sans-serif;
+}
+
+.ob-portal--dashboard {
+  flex-direction: row;
+  align-items: stretch;
+  background: #181818;
+}
+
+.ob-portal__side {
+  width: 13.5rem;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem 1rem;
+  background: #181818;
+  border-right: 1px solid #2b2b2b;
+}
+
+.ob-portal__side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  flex: 1;
+}
+
+.ob-portal__side-nav a,
+.ob-portal__side-nav button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 0.7rem;
+  border: none;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: #b8b8b8;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.ob-portal__side-nav a:hover,
+.ob-portal__side-nav button:hover {
+  color: #f4f4f5;
+  background: #2a2a2a;
+}
+
+.ob-portal__side-nav a.is-active,
+.ob-portal__side-nav button.is-active {
+  color: #fafafa;
+  background: #252526;
+  font-weight: 550;
+}
+
+.ob-portal__side-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+}
+
+.ob-portal__side-foot a {
+  color: #8a8a8a;
+  text-decoration: none;
+}
+
+.ob-portal__side-foot a:hover {
+  color: #fff;
+}
+
+.ob-portal__dash-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: #1e1e1e;
+  padding: 2rem 1.5rem 2.5rem;
+}
+
+.ob-portal__dash-head,
+.ob-portal__dash-body {
+  width: 100%;
+  max-width: 38rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.ob-portal__dash-head h1 {
+  margin: 0 0 1.25rem;
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #fafafa;
+}
+
+.ob-portal__dash-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.ob-portal__pane {
+  border: 1px solid #2b2b2b;
+  border-radius: 0.5rem;
+  background: #252526;
+  padding: 1.35rem 1.3rem 1.25rem;
+}
+
+.ob-portal__pane h2 {
+  margin: 0 0 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #c8c8c8;
+}
+
+.ob-portal__pane-body {
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: #d4d4d4;
+}
+
+.ob-portal__status {
+  margin: 0 0 1rem;
+  font-size: 0.92rem;
+  color: #cfcfcf;
+}
+
+.ob-portal__status strong {
+  color: #fafafa;
+  font-weight: 600;
+}
+
+.ob-portal__steps {
+  margin: 0 0 1.15rem;
+  padding-left: 1.15rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: #e0e0e0;
+}
+
+.ob-portal__steps li + li {
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 720px) {
+  .ob-portal--dashboard {
+    flex-direction: column;
+  }
+
+  .ob-portal__side {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid #2b2b2b;
+  }
+
+  .ob-portal__side-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .ob-portal__side-nav a,
+  .ob-portal__side-nav button {
+    width: auto;
+  }
+}
+
+.ob-portal__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem 0;
+}
+
+.ob-portal__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #f4f4f5;
+  text-decoration: none;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.ob-portal__brand img {
+  border-radius: 0.4rem;
+}
+
+.ob-portal__nav {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.9rem;
+}
+
+.ob-portal__nav a {
+  color: rgba(255, 255, 255, 0.58);
+  text-decoration: none;
+}
+
+.ob-portal__nav a:hover {
+  color: #fff;
+}
+
+.ob-portal__main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 24rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 2.5rem;
+  min-height: calc(100vh - 4.5rem);
+  box-sizing: border-box;
+}
+
+.ob-portal__main > .ob-portal__card {
+  width: 100%;
+}
+
+.ob-portal__main > .ob-portal__footer {
+  width: 100%;
+}
+
+.ob-portal__card {
+  border: 1px solid #2b2b2b;
+  border-radius: 0.5rem;
+  background: #252526;
+  padding: 1.65rem 1.4rem 1.4rem;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+}
+
+.ob-portal__card h1 {
+  margin: 0 0 1.15rem;
+  font-size: 1.28rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #fafafa;
+}
+
+.ob-portal__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.ob-portal__form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.ob-portal__form input {
+  height: 2.45rem;
+  border-radius: 0.375rem;
+  border: 1px solid #2b2b2b;
+  background: #181818;
+  color: #e8e8e8;
+  padding: 0 0.75rem;
+  font-size: 0.95rem;
+  font-family: inherit;
+  outline: none;
+}
+
+.ob-portal__form input:focus {
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
+}
+
+.ob-portal__optional {
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.38);
+}
+
+.ob-portal__hint,
+.ob-portal__note {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.ob-portal__note {
+  margin-bottom: 1rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.375rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.ob-portal__error {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #fca5a5;
+}
+
+.ob-portal__submit {
+  margin-top: 0.35rem;
+  height: 2.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.375rem;
+  background: #f4f4f5;
+  color: #18181b;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.ob-portal__submit:hover:not(:disabled) {
+  background: #fff;
+}
+
+.ob-portal__submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ob-portal__footer {
+  margin-top: 1.1rem;
+  text-align: center;
+  font-size: 0.88rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.ob-portal__footer a {
+  color: #e4e4e7;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.ob-portal__footer a:hover {
+  color: #fff;
+}
+
+.ob-portal__meta {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.ob-portal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1.15rem;
+}
+
+.ob-portal__actions--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.ob-portal__actions button,
+.ob-portal__actions a,
+.ob-portal__btn-primary,
+.ob-portal__btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.45rem;
+  padding: 0 1.05rem;
+  border-radius: 0.375rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.ob-portal__btn-primary {
+  border: 1px solid #f4f4f5;
+  background: #f4f4f5;
+  color: #181818;
+}
+
+.ob-portal__btn-primary:hover {
+  background: #fff;
+  border-color: #fff;
+}
+
+.ob-portal__btn-secondary {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: transparent;
+  color: #f4f4f5;
+}
+
+.ob-portal__btn-secondary:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.ob-portal__actions button:not(.ob-portal__btn-primary):not(.ob-portal__btn-secondary),
+.ob-portal__actions a:not(.ob-portal__btn-primary):not(.ob-portal__btn-secondary) {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: transparent;
+  color: #f4f4f5;
+}
+
+.ob-portal__actions button:not(.ob-portal__btn-primary):not(.ob-portal__btn-secondary):hover,
+.ob-portal__actions a:not(.ob-portal__btn-primary):not(.ob-portal__btn-secondary):hover {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.ob-portal__success {
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.375rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e4e4e7;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.ob-portal__meta {
+  margin: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.ob-portal__meta > div {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.ob-portal__meta dt {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #b0b0b0;
+}
+
+.ob-portal__meta dd {
+  margin: 0;
+  font-size: 1rem;
+  color: #fafafa;
+  font-weight: 500;
+}
+
+.ob-portal__submit--ghost {
+  margin-top: 1.25rem;
+  width: 100%;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #f4f4f5;
+}
+
+.ob-portal__submit--ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #f4f4f5;
+}
+
+.ob-portal__note strong {
+  color: #fafafa;
 }

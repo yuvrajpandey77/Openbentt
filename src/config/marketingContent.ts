@@ -114,7 +114,7 @@ export const overviewModes: OverviewMode[] = [
     visual: "notebook",
     shot: productShots.notebook.src,
     shotAlt: productShots.notebook.alt,
-    cta: { label: "Open Notebook", to: "/notebook" },
+    cta: { label: "Download for Notebook", to: "/download" },
   },
   {
     id: "paper",
@@ -213,11 +213,12 @@ export type ProductCapability = {
   icon: LucideIcon;
 };
 
+/** Marketing deep-links go to /download — app-shell routes are desktop-only. */
 export const productCapabilities: ProductCapability[] = [
   {
     id: "notebook",
     name: "Notebook",
-    route: "/notebook",
+    route: "/download",
     line: "LaTeX ↔ live PDF in one split",
     detail: "BusyTeX WASM or desktop tectonic/pdflatex. Apply AI into main.tex.",
     icon: BookOpen,
@@ -225,7 +226,7 @@ export const productCapabilities: ProductCapability[] = [
   {
     id: "paper",
     name: "Paper Orchestra",
-    route: "/notebook",
+    route: "/download",
     line: "Multi-stage paper pipeline",
     detail: "Materials → staged graph → artifacts into Notebook. Logs survive Chat.",
     icon: Workflow,
@@ -233,7 +234,7 @@ export const productCapabilities: ProductCapability[] = [
   {
     id: "meridian",
     name: "Meridian 0.1",
-    route: "/notebook",
+    route: "/download",
     line: "Writing prompts that land in source",
     detail: "Abstracts, outlines, captions, \\cite{} hygiene — your chat model.",
     icon: Sparkles,
@@ -241,7 +242,7 @@ export const productCapabilities: ProductCapability[] = [
   {
     id: "opencode",
     name: "OpenCode + agents",
-    route: "/agent",
+    route: "/download",
     line: "Local agents with approvals",
     detail: "Detect OpenCode, Claude, Codex, Cursor, Aider, Gemini. Activity terminal.",
     icon: Bot,
@@ -257,7 +258,7 @@ export const productCapabilities: ProductCapability[] = [
   {
     id: "labs",
     name: "Research Labs",
-    route: "/labs",
+    route: "/download",
     line: "PDFs, BibTeX, Zotero, themes",
     detail: "Local TF-IDF synthesis and hybrid retrieval — no cloud paper dump.",
     icon: Library,
@@ -273,7 +274,7 @@ export const productCapabilities: ProductCapability[] = [
   {
     id: "tasks",
     name: "Task Center",
-    route: "/tasks",
+    route: "/download",
     line: "Compile, paper, agent jobs",
     detail: "Global job strip, Thinking-on-wait, Answer ready when you’re elsewhere.",
     icon: FileStack,
@@ -455,7 +456,7 @@ export const footerColumns = [
   {
     title: "Also available",
     links: [
-      { label: "First-time setup", to: "/setup" },
+      { label: "Log in", to: "/login" },
       { label: "v2.6.4 notes", to: "/news#v2-6-4" },
     ],
   },
@@ -467,7 +468,7 @@ export const footerColumns = [
     title: "Community",
     links: [
       { label: "GitHub", external: "https://github.com/yuvrajpandey77/Openbentt" },
-      { label: "Notebook", to: "/notebook" },
+      { label: "Account", to: "/account" },
     ],
   },
 ] as const;

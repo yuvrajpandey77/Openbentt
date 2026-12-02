@@ -3,14 +3,23 @@ import { useEffect } from "react";
 import { appHomePath } from "@/lib/appHomePath";
 import { resolveRouteAlias } from "@/lib/routeAliases";
 import { applyPageSeo } from "@/lib/seo/pageSeo";
+import { isDesktopApp } from "@/lib/isDesktopApp";
 
-const QUICK = [
+const QUICK_DESKTOP = [
   { to: "/chat", label: "Chat" },
   { to: "/projects", label: "Projects" },
   { to: "/notebook", label: "Notebook" },
   { to: "/documents", label: "Documents" },
   { to: "/labs", label: "Research" },
   { to: "/settings", label: "Settings" },
+] as const;
+
+const QUICK_WEB = [
+  { to: "/", label: "Home" },
+  { to: "/download", label: "Download" },
+  { to: "/login", label: "Log in" },
+  { to: "/account", label: "Account" },
+  { to: "/news", label: "News" },
 ] as const;
 
 const NotFound = () => {
@@ -44,7 +53,7 @@ const NotFound = () => {
             Back to home
           </Link>
           <div className="flex flex-wrap justify-center gap-2">
-            {QUICK.map((q) => (
+            {(isDesktopApp() ? QUICK_DESKTOP : QUICK_WEB).map((q) => (
               <Link
                 key={q.to}
                 to={q.to}

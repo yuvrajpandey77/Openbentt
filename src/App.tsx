@@ -38,6 +38,9 @@ const ShareViewPage = lazy(() => import("./pages/ShareViewPage"));
 const DownloadPage = lazy(() => import("./pages/DownloadPage"));
 const NewsPage = lazy(() => import("./pages/NewsPage"));
 const HomeLandingPage = lazy(() => import("./pages/HomeLandingPage"));
+const LoginPage = lazy(() => import("./pages/portal/LoginPage"));
+const SignupPage = lazy(() => import("./pages/portal/SignupPage"));
+const AccountPage = lazy(() => import("./pages/portal/AccountPage"));
 const SetupPage = lazy(() => import("./pages/SetupPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const AgentPage = lazy(() => import("./pages/AgentPage"));
@@ -133,7 +136,39 @@ const App = () => (
                         </FeatureErrorBoundary>
                       }
                     />
+                    <Route
+                      path="/login"
+                      element={
+                        <FeatureErrorBoundary feature="login">
+                          <LoginPage />
+                        </FeatureErrorBoundary>
+                      }
+                    />
+                    <Route
+                      path="/signup"
+                      element={
+                        <FeatureErrorBoundary feature="signup">
+                          <SignupPage />
+                        </FeatureErrorBoundary>
+                      }
+                    />
+                    <Route
+                      path="/account"
+                      element={
+                        <FeatureErrorBoundary feature="account">
+                          <AccountPage />
+                        </FeatureErrorBoundary>
+                      }
+                    />
                   <Route path="/share" element={<FeatureErrorBoundary feature="shared run"><ShareViewPage /></FeatureErrorBoundary>} />
+
+                  {/* Web: desktop-only shell routes redirect without mounting AppShell chrome. */}
+                  {!isDesktopApp() ? (
+                    <>
+                      <Route path="/setup" element={<Navigate to="/download" replace />} />
+                      <Route path="/welcome" element={<Navigate to="/" replace />} />
+                    </>
+                  ) : null}
 
                   {/* All app routes share one ChatProvider instance */}
                   <Route
@@ -156,8 +191,19 @@ const App = () => (
                     }
                   >
                     <Route element={<AppShell />}>
-                      <Route path="welcome" element={<WelcomeOrChatRedirect />} />
-                      <Route path="setup" element={<FeatureErrorBoundary feature="setup"><SetupPage /></FeatureErrorBoundary>} />
+                      {isDesktopApp() ? (
+                        <>
+                          <Route path="welcome" element={<WelcomeOrChatRedirect />} />
+                          <Route
+                            path="setup"
+                            element={
+                              <FeatureErrorBoundary feature="setup">
+                                <SetupPage />
+                              </FeatureErrorBoundary>
+                            }
+                          />
+                        </>
+                      ) : null}
 
                       {/* Main shell: Sidebar always present (incl. Projects hub + Notebook). */}
                       <Route element={<AppLayout />}>
