@@ -1,16 +1,11 @@
 /**
  * Password hashing, tokens, and in-process rate limits for the portal APIs.
- * Uses Web Crypto so handlers can run on Vercel Edge (same as download-signup).
- * bcryptjs is loaded lazily — top-level import breaks some Edge bundles.
+ * Uses Web Crypto PBKDF2 only so handlers run on Vercel Edge (no bcryptjs).
  */
 
-const BCRYPT_ROUNDS = 12;
+const PBKDF2_ITERATIONS = 310_000;
+const PBKDF2_LENGTH = 32;
 const buckets = new Map();
-
-async function bcryptApi() {
-  const mod = await import("bcryptjs");
-  return mod.default || mod;
-}
 
 function randomBytes(size) {
   const out = new Uint8Array(size);
@@ -24,13 +19,46 @@ function bytesToBase64Url(bytes) {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
+function base64UrlToBytes(value) {
+  const padded = value.replace(/-/g, "+").replace(/_/g, "/");
+  const pad = padded.length % 4 === 0 ? "" : "=".repeat(4 - (padded.length % 4));
+  const bin = atob(padded + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function timingSafeEqualBytes(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+async function derivePbkdf2(password, salt, iterations) {
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations },
+    keyMaterial,
+    PBKDF2_LENGTH * 8
+  );
+  return new Uint8Array(bits);
+}
+
 /**
  * @param {string} password
  * @returns {Promise<string>}
  */
 export async function hashPassword(password) {
-  const bcrypt = await bcryptApi();
-  return bcrypt.hash(password, BCRYPT_ROUNDS);
+  const salt = randomBytes(16);
+  const derived = await derivePbkdf2(password, salt, PBKDF2_ITERATIONS);
+  return `pbkdf2$sha256$${PBKDF2_ITERATIONS}$${bytesToBase64Url(salt)}$${bytesToBase64Url(derived)}`;
 }
 
 /**
@@ -39,8 +67,26 @@ export async function hashPassword(password) {
  * @returns {Promise<boolean>}
  */
 export async function verifyPassword(password, hash) {
-  const bcrypt = await bcryptApi();
-  return bcrypt.compare(password, hash);
+  if (typeof hash !== "string" || !hash) return false;
+
+  // Legacy bcrypt hashes from early local testing cannot be verified on Edge.
+  if (hash.startsWith("$2a$") || hash.startsWith("$2b$") || hash.startsWith("$2y$")) {
+    return false;
+  }
+
+  const parts = hash.split("$");
+  if (parts.length !== 5 || parts[0] !== "pbkdf2" || parts[1] !== "sha256") return false;
+  const iterations = Number(parts[2]);
+  if (!Number.isFinite(iterations) || iterations < 1000) return false;
+
+  try {
+    const salt = base64UrlToBytes(parts[3]);
+    const expected = base64UrlToBytes(parts[4]);
+    const actual = await derivePbkdf2(password, salt, iterations);
+    return timingSafeEqualBytes(actual, expected);
+  } catch {
+    return false;
+  }
 }
 
 /** @param {number} bytes */

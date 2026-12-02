@@ -1,7 +1,5 @@
 {
   "rewrites": [
-    { "source": "/api/auth/(.*)", "destination": "/api/portal?obpath=/api/auth/$1" },
-    { "source": "/api/zotero/(.*)", "destination": "/api/portal?obpath=/api/zotero/$1" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
   "headers": [
