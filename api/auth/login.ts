@@ -1,8 +1,14 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
-import { portalNodeConfig, runPortalNode } from "../_lib/runPortalNode";
+export const config = { runtime: "nodejs", maxDuration: 30 };
 
-export const config = portalNodeConfig;
-
-export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  await runPortalNode(req, res, "/api/auth/login", "[api/auth/login]");
+export default async function handler(request: Request): Promise<Response> {
+  try {
+    const { handlePortalRequest } = await import("../../server/portalRouter.mjs");
+    return await handlePortalRequest(request, "/api/auth/login");
+  } catch (err) {
+    console.error("[api/auth/login]", err);
+    return new Response(JSON.stringify({ ok: false, error: "internal" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+    });
+  }
 }

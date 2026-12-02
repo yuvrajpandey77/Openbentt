@@ -1,12 +1,11 @@
-/**
- * Zotero-compatible desktop sync surface.
- * POST /api/zotero/keys/sessions starts the portal login handshake.
- */
-import type { IncomingMessage, ServerResponse } from "node:http";
-import { portalNodeConfig, runPortalNode } from "../_lib/runPortalNode";
+export const config = { runtime: "nodejs", maxDuration: 30 };
 
-export const config = portalNodeConfig;
-
-export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  await runPortalNode(req, res, undefined, "[api/zotero]");
+export default async function handler(request: Request): Promise<Response> {
+  const { handlePortalRequest } = await import("../../server/portalRouter.mjs");
+  const url = new URL(request.url);
+  let pathname = url.pathname;
+  if (!pathname.startsWith("/api/zotero")) {
+    pathname = `/api/zotero${pathname.startsWith("/") ? "" : "/"}${pathname.replace(/^\/api\/zotero\/?/, "")}`;
+  }
+  return handlePortalRequest(request, pathname);
 }

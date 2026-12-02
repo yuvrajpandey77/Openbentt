@@ -1,15 +1,4 @@
 {
-  "functions": {
-    "api/auth/*.ts": {
-      "includeFiles": "server/portal*.mjs"
-    },
-    "api/portal.ts": {
-      "includeFiles": "server/portal*.mjs"
-    },
-    "api/zotero/[...path].ts": {
-      "includeFiles": "server/portal*.mjs"
-    }
-  },
   "rewrites": [
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
