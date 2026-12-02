@@ -1,9 +1,8 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
-import { portalNodeConfig, runPortalNode } from "../../_lib/runPortalNode";
+export const config = { runtime: "edge", maxDuration: 30 };
 
-export const config = portalNodeConfig;
+import { handlePortalRequest } from "../../_lib/portalRouter";
 
-/** Explicit filesystem route so multi-segment /keys/sessions never falls through to SPA 404. */
-export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  await runPortalNode(req, res, "/api/zotero/keys/sessions", "[api/zotero/keys/sessions]");
+/** Explicit Edge route so desktop Sync login never hits SPA/rewrite 404. */
+export default async function handler(request: Request): Promise<Response> {
+  return handlePortalRequest(request, "/api/zotero/keys/sessions");
 }

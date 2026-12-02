@@ -1,8 +1,7 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
-import { portalNodeConfig, runPortalNode } from "../_lib/runPortalNode";
+export const config = { runtime: "edge", maxDuration: 30 };
 
-export const config = portalNodeConfig;
+import { handlePortalRequest } from "../_lib/portalRouter";
 
-export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  await runPortalNode(req, res, "/api/auth/login", "[api/auth/login]");
+export default async function handler(request: Request): Promise<Response> {
+  return handlePortalRequest(request, "/api/auth/login");
 }

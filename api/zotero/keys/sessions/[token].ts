@@ -1,17 +1,10 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
-import { portalNodeConfig, runPortalNode } from "../../../_lib/runPortalNode";
+export const config = { runtime: "edge", maxDuration: 30 };
 
-export const config = portalNodeConfig;
+import { handlePortalRequest } from "../../../_lib/portalRouter";
 
-export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const host = String(req.headers.host || "localhost");
-  const url = new URL(req.url || "/", `https://${host}`);
+export default async function handler(request: Request): Promise<Response> {
+  const url = new URL(request.url);
   const parts = url.pathname.split("/").filter(Boolean);
   const token = decodeURIComponent(parts[parts.length - 1] || "");
-  await runPortalNode(
-    req,
-    res,
-    `/api/zotero/keys/sessions/${token}`,
-    "[api/zotero/keys/sessions/token]",
-  );
+  return handlePortalRequest(request, `/api/zotero/keys/sessions/${token}`);
 }

@@ -1,9 +1,12 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
-import { portalNodeConfig, runPortalNode } from "../_lib/runPortalNode";
+export const config = { runtime: "edge", maxDuration: 30 };
 
-export const config = portalNodeConfig;
+import { handlePortalRequest } from "../_lib/portalRouter";
 
-/** Catch-all for /api/zotero/* (library sync, leftovers) using stable Node (req, res). */
-export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  await runPortalNode(req, res, undefined, "[api/zotero]");
+export default async function handler(request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  let pathname = url.pathname;
+  if (!pathname.startsWith("/api/zotero")) {
+    pathname = `/api/zotero${pathname.startsWith("/") ? "" : "/"}${pathname}`.replace(/\/{2,}/g, "/");
+  }
+  return handlePortalRequest(request, pathname);
 }
