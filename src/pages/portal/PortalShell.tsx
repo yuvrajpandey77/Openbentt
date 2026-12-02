@@ -14,9 +14,11 @@ type PortalShellProps = {
 
 const DASH_NAV: { id: PortalPanel; label: string }[] = [
   { id: "account", label: "Account" },
-  { id: "sync", label: "Sync status" },
-  { id: "download", label: "Download desktop" },
+  { id: "sync", label: "Sync & data" },
+  { id: "security", label: "Security" },
+  { id: "settings", label: "Settings" },
   { id: "library", label: "Library" },
+  { id: "download", label: "Download desktop" },
 ];
 
 /** Quiet account chrome — closer to Zotero / Openbentt desktop panes than marketing. */

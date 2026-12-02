@@ -8,6 +8,7 @@ import {
   createUser,
   findUserByUsername,
   findUserById,
+  findUserAuthById,
   findUserByAccount,
   createWebSession,
   getWebSession,
@@ -16,6 +17,9 @@ import {
   createApiKey,
   findApiKey,
   deleteApiKey,
+  deleteApiKeysForUser,
+  clearSyncedLibraryForUser,
+  deleteUserAccount,
   createLoginSession,
   getLoginSession,
   completeLoginSession,
@@ -46,7 +50,14 @@ import {
   clearCookie,
   sha256Base64Url,
 } from "./portalSecurity";
-import { signupSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema } from "./portalSchemas";
+import {
+  signupSchema,
+  loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  changePasswordSchema,
+  deleteAccountSchema,
+} from "./portalSchemas";
 import { sendPasswordResetEmail } from "./portalMail";
 
 const COOKIE = "ob_session";
@@ -388,6 +399,76 @@ async function handleMe(request) {
   });
 }
 
+async function handleChangePassword(request) {
+  const db = await requireDb();
+  const user = await userFromRequest(request, db);
+  if (!user) return json(401, { ok: false, error: "unauthorized" });
+  const ip = clientIp(request);
+  const rl = rateLimit(`pwchange:${ip}:${user.id}`, { limit: 8, windowMs: 15 * 60_000 });
+  if (!rl.ok) return json(429, { ok: false, error: "rate_limited" });
+  const body = await readJson(request);
+  const parsed = changePasswordSchema.safeParse(body);
+  if (!parsed.success) {
+    return json(400, { ok: false, error: "invalid", details: parsed.error.flatten() });
+  }
+  const full = await findUserAuthById(db, user.id);
+  if (!full || !(await verifyPassword(parsed.data.currentPassword, full.password_hash))) {
+    return json(401, { ok: false, error: "invalid_credentials" });
+  }
+  const passwordHash = await hashPassword(parsed.data.newPassword);
+  await updateUserPassword(db, { userId: user.id, passwordHash });
+  await invalidatePasswordResetsForUser(db, user.id);
+  await deleteAllWebSessionsForUser(db, user.id);
+  await deleteApiKeysForUser(db, user.id);
+  const setCookie = await issueWebSession(request, db, user.id);
+  return json(200, { ok: true }, { "Set-Cookie": setCookie });
+}
+
+async function handleLogoutAll(request) {
+  const db = await requireDb();
+  const user = await userFromRequest(request, db);
+  if (!user) return json(401, { ok: false, error: "unauthorized" });
+  await deleteAllWebSessionsForUser(db, user.id);
+  await deleteApiKeysForUser(db, user.id);
+  return json(
+    200,
+    { ok: true },
+    { "Set-Cookie": clearCookie(COOKIE, { secure: secureCookies(request) }) },
+  );
+}
+
+async function handleClearLibrary(request) {
+  const db = await requireDb();
+  const user = await userFromRequest(request, db);
+  if (!user) return json(401, { ok: false, error: "unauthorized" });
+  await clearSyncedLibraryForUser(db, user.id);
+  return json(200, { ok: true });
+}
+
+async function handleDeleteAccount(request) {
+  const db = await requireDb();
+  const user = await userFromRequest(request, db);
+  if (!user) return json(401, { ok: false, error: "unauthorized" });
+  const ip = clientIp(request);
+  const rl = rateLimit(`acctdel:${ip}:${user.id}`, { limit: 5, windowMs: 60 * 60_000 });
+  if (!rl.ok) return json(429, { ok: false, error: "rate_limited" });
+  const body = await readJson(request);
+  const parsed = deleteAccountSchema.safeParse(body);
+  if (!parsed.success) {
+    return json(400, { ok: false, error: "invalid", details: parsed.error.flatten() });
+  }
+  const full = await findUserAuthById(db, user.id);
+  if (!full || !(await verifyPassword(parsed.data.password, full.password_hash))) {
+    return json(401, { ok: false, error: "invalid_credentials" });
+  }
+  await deleteUserAccount(db, user.id);
+  return json(
+    200,
+    { ok: true },
+    { "Set-Cookie": clearCookie(COOKIE, { secure: secureCookies(request) }) },
+  );
+}
+
 /** POST /api/zotero/keys/sessions — desktop starts login */
 async function handleCreateKeySession(request) {
   const ip = clientIp(request);
@@ -703,6 +784,18 @@ export async function handlePortalRequest(request, pathname) {
     if (pathname === "/api/auth/me" && request.method === "GET") return handleMe(request);
     if (pathname === "/api/auth/library" && request.method === "GET") {
       return handleAuthLibrary(request);
+    }
+    if (pathname === "/api/auth/library" && request.method === "DELETE") {
+      return handleClearLibrary(request);
+    }
+    if (pathname === "/api/auth/change-password" && request.method === "POST") {
+      return handleChangePassword(request);
+    }
+    if (pathname === "/api/auth/logout-all" && request.method === "POST") {
+      return handleLogoutAll(request);
+    }
+    if (pathname === "/api/auth/account" && request.method === "DELETE") {
+      return handleDeleteAccount(request);
     }
     if (pathname === "/api/auth/forgot-password" && request.method === "POST") {
       return handleForgotPassword(request);

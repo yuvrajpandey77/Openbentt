@@ -47,3 +47,13 @@ export const resetPasswordSchema = z.object({
   newPassword: passwordSchema,
   desktopSession: z.string().trim().min(8).max(128).optional().or(z.literal("")),
 });
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: passwordSchema,
+});
+
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1).max(128),
+  confirm: z.literal("DELETE"),
+});

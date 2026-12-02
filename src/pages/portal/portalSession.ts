@@ -20,7 +20,7 @@ export async function fetchPortalUser(): Promise<PortalUser | null> {
   }
 }
 
-export const PORTAL_PANELS = ["account", "sync", "download", "library"] as const;
+export const PORTAL_PANELS = ["account", "sync", "security", "settings", "library", "download"] as const;
 export type PortalPanel = (typeof PORTAL_PANELS)[number];
 
 export function panelFromHash(hash: string): PortalPanel {
@@ -33,6 +33,42 @@ export const SYNC_INSTRUCTIONS = [
   "2. Choose Sign in (or Create account).",
   "3. Approve the browser login that opens — that links this web account.",
   "4. If prompted about a different previous account, choose Backup + Migrate (not wipe).",
-  "5. Return to the desktop app and Sync — local items upload to this account.",
+  "5. Return to the desktop app and Sync — library metadata uploads to Openbentt’s secured database.",
   "6. Open Account → Library on the web portal to browse synced metadata.",
 ].join("\n");
+
+export async function postJson(
+  url: string,
+  body?: Record<string, unknown>,
+): Promise<{ ok: boolean; status: number; error?: string }> {
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      credentials: "include",
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    return { ok: Boolean(res.ok && data.ok !== false), status: res.status, error: data.error };
+  } catch {
+    return { ok: false, status: 0, error: "network" };
+  }
+}
+
+export async function deleteJson(
+  url: string,
+  body?: Record<string, unknown>,
+): Promise<{ ok: boolean; status: number; error?: string }> {
+  try {
+    const res = await fetch(url, {
+      method: "DELETE",
+      credentials: "include",
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    return { ok: Boolean(res.ok && data.ok !== false), status: res.status, error: data.error };
+  } catch {
+    return { ok: false, status: 0, error: "network" };
+  }
+}

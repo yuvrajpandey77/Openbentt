@@ -233,6 +233,18 @@ export async function findUserById(databaseUrl, id) {
   return rows[0] ?? null;
 }
 
+/** Includes password_hash for authenticated account mutations. */
+export async function findUserAuthById(databaseUrl, id) {
+  const sql = neon(databaseUrl);
+  const rows = await sql`
+    SELECT id, username, email, display_name, password_hash, created_at
+    FROM portal_users
+    WHERE id = ${id}
+    LIMIT 1
+  `;
+  return rows[0] ?? null;
+}
+
 /** @param {string} databaseUrl */
 export async function updateUserPassword(databaseUrl, { userId, passwordHash }) {
   const sql = neon(databaseUrl);
@@ -351,6 +363,31 @@ export async function findApiKey(databaseUrl, key) {
 export async function deleteApiKey(databaseUrl, key) {
   const sql = neon(databaseUrl);
   await sql`DELETE FROM portal_api_keys WHERE key = ${key}`;
+}
+
+/** @param {string} databaseUrl @param {string|number} userId */
+export async function deleteApiKeysForUser(databaseUrl, userId) {
+  const sql = neon(databaseUrl);
+  await sql`DELETE FROM portal_api_keys WHERE user_id = ${userId}`;
+}
+
+/** Clear synced library objects for a user (web “delete library data”). */
+export async function clearSyncedLibraryForUser(databaseUrl, userId) {
+  const sql = neon(databaseUrl);
+  await sql`DELETE FROM portal_synced_objects WHERE user_id = ${userId}`;
+  await sql`DELETE FROM portal_library_versions WHERE user_id = ${userId}`;
+}
+
+/** Permanently remove a portal user and related rows. */
+export async function deleteUserAccount(databaseUrl, userId) {
+  const sql = neon(databaseUrl);
+  await sql`DELETE FROM portal_synced_objects WHERE user_id = ${userId}`;
+  await sql`DELETE FROM portal_library_versions WHERE user_id = ${userId}`;
+  await sql`DELETE FROM portal_api_keys WHERE user_id = ${userId}`;
+  await sql`DELETE FROM portal_sessions WHERE user_id = ${userId}`;
+  await sql`DELETE FROM portal_password_resets WHERE user_id = ${userId}`;
+  await sql`DELETE FROM portal_login_sessions WHERE user_id = ${userId}`;
+  await sql`DELETE FROM portal_users WHERE id = ${userId}`;
 }
 
 /** @param {string} databaseUrl */
