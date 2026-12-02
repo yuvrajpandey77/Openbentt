@@ -145,7 +145,7 @@ export default function SignupPage() {
             required
             minLength={3}
             maxLength={32}
-            pattern="[A-Za-z0-9._-]+"
+            pattern={"[A-Za-z0-9._\\-]+"}
           />
         </label>
         <label>
