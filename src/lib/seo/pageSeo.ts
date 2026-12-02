@@ -75,9 +75,9 @@ export const marketingSeo = {
     path: "/download",
   },
   news: {
-    title: "News & releases — Openbentt",
+    title: "News & releases — Openbentt Desktop 11.0.1",
     description:
-      "Openbentt release notes and product updates — Notebook, Paper Orchestra, agents, and desktop installers.",
+      "Openbentt Desktop 11.0.1 Sync release notes, portal updates, branding, and download links.",
     path: "/news",
   },
   privacy: {
