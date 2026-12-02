@@ -1,7 +1,7 @@
 /**
  * Single Edge entry for portal auth + Zotero-compatible desktop sync.
- * Same pattern as /api/download-signup: Edge + dynamic import of server modules.
- * Passwords use Web Crypto PBKDF2 (no bcryptjs) so the Edge bundle can boot.
+ * Same runtime as /api/download-signup. Imports TypeScript modules under api/_lib
+ * (not server/*.mjs) so the Edge bundler can resolve them reliably.
  */
 export const config = { runtime: "edge" };
 
@@ -46,7 +46,7 @@ export default async function handler(request: Request): Promise<Response> {
   }
 
   try {
-    const { handlePortalRequest } = await import("../server/portalRouter.mjs");
+    const { handlePortalRequest } = await import("./_lib/portalRouter");
     return await handlePortalRequest(request, pathname);
   } catch (err) {
     const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
