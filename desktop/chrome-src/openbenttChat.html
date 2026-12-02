@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>Openbentt Chat</title>
+  <link rel="stylesheet" href="chrome://zotero/skin/openbenttChat.css"/>
+</head>
+<body>
+  <div id="chip-menu" class="chip-menu" hidden role="menu"></div>
+  <div id="shell">
+    <aside id="sidebar" aria-label="Primary navigation">
+      <div class="sb-top-actions">
+        <button type="button" class="icon-btn" title="Search" aria-label="Search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-new-chat" title="New chat" aria-label="New chat">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-toggle-sb" title="Hide sidebar" aria-label="Hide sidebar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+        </button>
+      </div>
+
+      <div class="sb-brand">
+        <img src="chrome://zotero/skin/openbentt-icon.png" alt="" class="sb-logo"/>
+        <div class="sb-brand-name">Openbentt</div>
+      </div>
+
+      <button type="button" class="sb-project" id="btn-project">
+        <span class="sb-project-mark">M</span>
+        <span class="sb-project-text">
+          <span class="sb-project-title">My research</span>
+          <span class="sb-project-sub">Active project</span>
+        </span>
+        <svg class="sb-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+
+      <nav class="sb-nav" aria-label="Main">
+        <button type="button" class="sb-nav-item active" data-nav="chat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M4 5a3 3 0 013-3h10a3 3 0 013 3v8a3 3 0 01-3 3H10l-4 4v-4H7a3 3 0 01-3-3V5z"/></svg>
+          <span>Chat</span>
+        </button>
+        <button type="button" class="sb-nav-item is-soon" disabled title="Coming soon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="13" width="7" height="7" rx="1.5"/><rect x="14" y="13" width="7" height="7" rx="1.5"/></svg>
+          <span>Projects</span>
+          <span class="soon">Soon</span>
+        </button>
+        <button type="button" class="sb-nav-item is-soon" disabled title="Coming soon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M6 3h11a2 2 0 012 2v14a2 2 0 01-2 2H6"/><path d="M6 3a2 2 0 00-2 2v14a2 2 0 002 2"/><path d="M9 7h7M9 11h7M9 15h5"/></svg>
+          <span>Notebook</span>
+          <span class="soon">Soon</span>
+        </button>
+      </nav>
+
+      <div class="sb-recent">
+        <div class="sb-recent-label">RECENT</div>
+        <div id="recent-pinned"></div>
+        <button type="button" class="sb-recent-item active" id="recent-new">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M4 5a3 3 0 013-3h10a3 3 0 013 3v8a3 3 0 01-3 3H10l-4 4v-4H7a3 3 0 01-3-3V5z"/></svg>
+          <span class="sb-recent-title">New Chat</span>
+        </button>
+        <div id="recent-list"></div>
+      </div>
+
+      <div class="sb-footer">
+        <div class="sb-footer-avatar">?</div>
+        <div class="sb-footer-text">
+          <div class="sb-footer-name">Openbentt</div>
+          <div class="sb-footer-sub">Local only</div>
+        </div>
+      </div>
+    </aside>
+
+    <section id="main">
+      <header class="main-top">
+        <button type="button" class="icon-btn open-sb" id="btn-open-sb" title="Show sidebar" aria-label="Show sidebar" hidden>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+        </button>
+
+        <button type="button" class="mode-pill" id="mode-pill" title="Chat mode">
+          <img id="mode-logo" class="agent-logo" src="chrome://zotero/skin/agents/opencode.svg" alt=""/>
+          <span id="mode-label">OpenCode · chat</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+
+        <div class="main-top-right">
+          <button type="button" class="perm-pill locked" id="btn-perm" title="Allow specific library items. Nothing is shared by default.">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+            <span id="perm-label">Permissions</span>
+          </button>
+          <button type="button" class="voice-pill" id="btn-voice" title="Read replies aloud">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
+            Voice
+          </button>
+        </div>
+      </header>
+
+      <div id="perm-pop" class="perm-pop" hidden>
+        <div class="perm-head">
+          <strong>Library access</strong>
+          <span class="perm-badge">deny by default</span>
+        </div>
+        <p class="perm-copy">Choose folders in this project. Only their titles are shared, and only after you allow them.</p>
+        <div class="perm-project" id="perm-project">
+          <span class="sb-project-mark">M</span>
+          <span class="perm-project-text">
+            <span class="perm-project-name" id="perm-project-name">My research</span>
+            <span class="perm-project-sub">This library</span>
+          </span>
+        </div>
+        <div class="perm-folders-label">Folders</div>
+        <div id="folder-list" class="perm-folders"></div>
+        <div class="perm-actions">
+          <button type="button" class="btn-danger" id="btn-perm-revoke" disabled>Revoke</button>
+          <button type="button" class="btn-primary" id="btn-perm-allow" disabled>Allow for this chat</button>
+        </div>
+        <div id="perm-granted" class="perm-granted" hidden></div>
+      </div>
+
+      <div id="stage">
+        <div id="home" class="home">
+          <h1>Ready when you are.</h1>
+
+          <div class="composer" id="composer-box">
+            <textarea id="input" rows="3" placeholder="Ask anything..."></textarea>
+            <div class="composer-bar">
+              <div class="composer-left">
+                <button type="button" class="chip icon-only" id="btn-attach" title="Attach allowed files only" aria-label="Attach">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+                <button type="button" class="chip" id="provider-chip" title="Local agent" aria-haspopup="menu" aria-expanded="false">
+                  <img id="provider-logo" class="agent-logo" src="chrome://zotero/skin/agents/opencode.svg" alt=""/>
+                  <span id="provider-label">OpenCode</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <button type="button" class="chip" id="model-chip" title="Model" aria-haspopup="menu" aria-expanded="false">
+                  <span id="model-label">…</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <select id="provider" hidden>
+                  <option value="opencode" selected>OpenCode</option>
+                  <option value="claude">Claude Code</option>
+                  <option value="codex">Codex</option>
+                  <option value="cursor-agent">Cursor Agent</option>
+                  <option value="ollama">Ollama</option>
+                  <option value="gemini">Gemini CLI</option>
+                  <option value="aider">Aider</option>
+                </select>
+                <select id="model" hidden></select>
+              </div>
+              <div class="composer-right">
+                <button type="button" class="icon-btn soft" id="btn-mic" title="Dictate into the composer" aria-label="Microphone">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3z"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>
+                </button>
+                <div class="send-group">
+                  <button type="button" id="send" class="send-btn" title="Send" aria-label="Send">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+                  </button>
+                  <button type="button" class="send-more" title="More" aria-label="More">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="suggestions" role="list">
+            <button type="button" class="sug" data-prompt="Help me summarize the items I explicitly allowed.">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M7 3h8l4 4v14a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M15 3v5h5M9 13h6M9 17h4"/></svg>
+              Summarize
+            </button>
+            <button type="button" class="sug" data-prompt="Help me analyze this research idea.">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>
+              Analyze
+            </button>
+            <button type="button" class="sug" data-prompt="Help me start a research project.">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+              New project
+            </button>
+            <button type="button" class="sug" data-prompt="Search only within items I have allowed for this chat.">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+              Search library
+            </button>
+          </div>
+          <div id="status" class="status muted"></div>
+        </div>
+
+        <div id="messages" class="messages" hidden></div>
+      </div>
+    </section>
+  </div>
+  <script src="chrome://zotero/content/openbenttChatPage.js"></script>
+</body>
+</html>

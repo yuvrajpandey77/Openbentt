@@ -3,7 +3,7 @@ import { meetFeatures, meetIntro, syncCallout } from "@/config/marketingContent"
 import { cn } from "@/lib/utils";
 
 /**
- * Zotero-like long-form feature rows: one job per section, real product shots,
+ * Long-form feature rows: one job per section, real product shots,
  * Openbentt sync/portal messaging where it belongs.
  */
 export function MarketingMeetFeatures() {

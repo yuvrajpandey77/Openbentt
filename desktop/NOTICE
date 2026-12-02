@@ -1,0 +1,34 @@
+Openbentt
+==========
+
+Copyright (c) 2026 Openbentt contributors
+
+This product is Openbentt. It is an independent application and is not
+affiliated with, endorsed by, or sponsored by the Corporation for Digital
+Scholarship or any third-party citation product. Third-party trademarks are
+not used as the name of this product.
+
+License
+-------
+
+Openbentt Desktop is licensed under the GNU Affero General Public License,
+version 3 (AGPLv3). See the LICENSE file in this directory.
+
+This distribution includes software components originally published under
+AGPLv3 by:
+
+  Copyright (c) 2018 Corporation for Digital Scholarship,
+  Vienna, Virginia, USA https://digitalscholar.org
+
+  Copyright (c) 2006–2017 Roy Rosenzweig Center for History and New Media,
+  George Mason University, Fairfax, Virginia, USA
+
+Those copyright notices are retained as required by AGPLv3. Openbentt’s own
+contributions are Copyright (c) 2026 Openbentt contributors under the same
+AGPLv3 terms.
+
+Corresponding source for each desktop release is published in the Openbentt
+monorepo under `desktop/` for that release tag.
+
+Third-party licenses for bundled libraries are listed in docs/MD_LICENSES.md
+and in the in-app Licenses UI when shipped.

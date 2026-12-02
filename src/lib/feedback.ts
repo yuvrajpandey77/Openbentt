@@ -4,6 +4,11 @@ import { isDesktopApp } from "@/lib/isDesktopApp";
 export const SUPPORT_EMAIL = "support@cogerphere.com";
 export const CONTACT_PAGE_URL = "https://cogerphere.com/contact";
 
+/** Prefill support mailbox (issues, Sync problems, account help). */
+export function supportMailto(subject = "Openbentt support"): string {
+  return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}`;
+}
+
 /** One-line diagnostics attached to every bug report (no private content). */
 export function appVersion(): string {
   try {
@@ -15,7 +20,7 @@ export function appVersion(): string {
 
 export function collectFeedbackDiagnostics(extra?: string): string {
   const lines = [
-    `app: openbentt ${appVersion()} (${isDesktopApp() ? "electron" : "web"})`,
+    `app: Openbentt ${appVersion()} (${isDesktopApp() ? "desktop" : "web"})`,
     `platform: ${typeof navigator !== "undefined" ? navigator.platform : "unknown"}`,
     `ua: ${typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 160) : "unknown"}`,
     `at: ${new Date().toISOString()}`,
@@ -25,8 +30,10 @@ export function collectFeedbackDiagnostics(extra?: string): string {
 }
 
 export function buildFeedbackMailto(message: string, diagnostics: string): string {
-  const subject = encodeURIComponent(`OpenBentt bug report v${appVersion()}`);
-  const body = encodeURIComponent(`${message.trim()}\n\n--- diagnostics ---\n${diagnostics}`);
+  const subject = encodeURIComponent(`Openbentt bug report v${appVersion()}`);
+  const body = encodeURIComponent(
+    `${message.trim()}\n\n--- diagnostics ---\n${diagnostics}\n\n(Also see https://openbentt.cogerphere.com/support)`,
+  );
   return `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
 }
 

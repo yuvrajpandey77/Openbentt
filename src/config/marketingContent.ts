@@ -530,48 +530,49 @@ export const cogerphereWebsite = "https://cogerphere.com" as const;
 
 export const mission = {
   eyebrow: "Try Openbentt",
-  title: "Install the desktop lab today",
-  body: "Windows, Linux, and macOS — Notebook, Paper Orchestra, agents, Arena, Labs, and offline GGUF. Optional Sync and a web portal when you need library metadata in the cloud.",
+  title: "Install Openbentt Desktop today",
+  body: "Linux Sync desktop plus the web portal — library metadata in Openbentt’s secured database, files stay local. Need help? Email support@cogerphere.com or use cogerphere.com/contact.",
   cta: { label: "Download Openbentt", to: "/download" },
 };
 
-export const footerColumns = [
+/** Footer link: internal route, mailto, or absolute/external URL (incl. GitHub releases sentinel). */
+export type FooterLink =
+  | { label: string; to: string }
+  | { label: string; external: string | "releases" };
+
+export const footerColumns: { title: string; links: FooterLink[] }[] = [
   {
-    title: "Desktop",
+    title: "Product",
     links: [
-      { label: "Download", to: "/download" },
-      { label: "News & releases", to: "/news" },
-      { label: "GitHub Releases", external: "releases" as const },
-      { label: "All platforms", to: "/download" },
+      { label: "Download desktop", to: "/download" },
+      { label: "News", to: "/news" },
+      { label: "GitHub Releases", external: "releases" },
+      { label: "Source", external: "https://github.com/yuvrajpandey77/Openbentt" },
     ],
   },
   {
-    title: "Also available",
+    title: "Account",
     links: [
       { label: "Log in", to: "/login" },
-      { label: "Help & Sync", to: "/support" },
-      { label: "v2.6.4 notes", to: "/news#v2-6-4" },
+      { label: "Register", to: "/signup" },
+      { label: "Account portal", to: "/account" },
     ],
   },
   {
-    title: "Cogerphere",
-    links: [{ label: "About, contact & more", external: cogerphereWebsite }],
+    title: "Support",
+    links: [
+      { label: "Help & Sync", to: "/support" },
+      { label: "Connection errors", to: "/support/kb/connection_error" },
+      { label: "Email support", external: "mailto:support@cogerphere.com?subject=Openbentt%20support" },
+      { label: "Contact form", external: "https://cogerphere.com/contact" },
+    ],
   },
   {
     title: "Legal",
     links: [
       { label: "Privacy Policy", to: "/privacy" },
       { label: "Terms of Service", to: "/terms" },
-      { label: "Help & Sync", to: "/support" },
-      { label: "Contact", external: "https://cogerphere.com/contact" },
+      { label: "Cogerphere", external: cogerphereWebsite },
     ],
   },
-  {
-    title: "Community",
-    links: [
-      { label: "GitHub", external: "https://github.com/yuvrajpandey77/Openbentt" },
-      { label: "Account", to: "/account" },
-      { label: "Connection errors", to: "/support/kb/connection_error" },
-    ],
-  },
-] as const;
+];

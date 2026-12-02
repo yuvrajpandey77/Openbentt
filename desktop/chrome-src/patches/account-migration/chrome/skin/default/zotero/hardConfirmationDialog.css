@@ -1,0 +1,119 @@
+/* Openbentt migrate / hard-confirm dialog — readable width, no crushed buttons */
+#zotero-hardConfirmationDialog {
+	min-width: 34em;
+	width: 38em;
+	max-width: 42em;
+}
+
+#zotero-hardConfirmationDialog #commonDialog {
+	padding: 1.15rem 1.25rem 0.9rem;
+}
+
+.ob-hard-confirm-body {
+	gap: 0.15rem;
+}
+
+#iconContainer {
+	margin-inline-end: 0.95rem;
+	padding-top: 0.1rem;
+}
+
+#infoContainer {
+	margin-bottom: 0.55rem;
+	min-width: 0;
+	gap: 0.15rem;
+}
+
+#infoTitle {
+	font-weight: 600;
+	margin-bottom: 0.35rem;
+}
+
+#infoBody {
+	white-space: pre-wrap;
+	line-height: 1.5;
+	max-width: 34em;
+	font-size: 1.02em;
+}
+
+#zotero-hardConfirmationDialog-checkbox {
+	font: menu;
+	margin-top: 0.75rem;
+}
+
+#zotero-hardConfirmationDialog-textbox {
+	font-size: 12px;
+	border: 1px solid ThreeDShadow;
+	border-radius: 4px;
+	padding: 6px 8px;
+	margin-top: 0.5rem;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+/* Content-area secondary actions (More Information / Advanced…) */
+.ob-hard-confirm-secondary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.65rem 1rem;
+	margin-top: 1rem;
+	padding-top: 0.85rem;
+	border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.ob-hard-confirm-link,
+.ob-hard-confirm-quiet {
+	appearance: none;
+	-moz-appearance: none;
+	background: transparent;
+	border: none;
+	padding: 0.2rem 0;
+	margin: 0;
+	font: inherit;
+	font-size: 0.92em;
+	cursor: pointer;
+	color: #8ab4f8;
+	text-decoration: none;
+}
+
+.ob-hard-confirm-link:hover {
+	text-decoration: underline;
+}
+
+.ob-hard-confirm-quiet {
+	color: rgba(232, 232, 232, 0.62);
+	font-size: 0.88em;
+}
+
+.ob-hard-confirm-quiet:hover {
+	color: rgba(232, 232, 232, 0.9);
+	text-decoration: underline;
+}
+
+/* Dialog button row: Cancel + primary Accept only */
+#zotero-hardConfirmationDialog .dialog-button-box,
+#zotero-hardConfirmationDialog .buttonBox,
+#zotero-hardConfirmationDialog dialog::part(button-box) {
+	display: flex !important;
+	flex-wrap: wrap;
+	gap: 0.55rem;
+	justify-content: flex-end;
+	align-items: center;
+	padding: 0.85rem 0 0.1rem;
+	margin-top: 0.45rem;
+}
+
+#zotero-hardConfirmationDialog button {
+	min-width: 6.5em;
+	max-width: 100%;
+	padding-inline: 0.95em !important;
+	white-space: nowrap;
+}
+
+/* Primary accept (Backup + Migrate) */
+#zotero-hardConfirmationDialog button[dlgtype="accept"] {
+	min-width: 10.5em;
+	font-weight: 600;
+}

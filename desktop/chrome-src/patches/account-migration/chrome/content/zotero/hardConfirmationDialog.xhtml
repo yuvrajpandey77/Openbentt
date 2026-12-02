@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="chrome://global/skin/" type="text/css"?>
+<?xml-stylesheet href="chrome://global/content/commonDialog.css" type="text/css"?>
+<?xml-stylesheet href="chrome://global/skin/commonDialog.css" type="text/css"?>
+<?xml-stylesheet href="chrome://zotero/skin/hardConfirmationDialog.css" type="text/css"?>
+
+<!DOCTYPE overlay [ <!ENTITY % zoteroDTD SYSTEM "chrome://zotero/locale/zotero.dtd"> %zoteroDTD; ]>
+
+<window xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+		xmlns:html="http://www.w3.org/1999/xhtml"
+		id="zotero-hardConfirmationDialog"
+		title=""
+		onload="Zotero.HardConfirmationDialog.init();"
+		style="display: flex; min-width: 34em; width: 38em;">
+<dialog
+	buttons="cancel,accept"
+	id="commonDialog">
+
+	<script src="chrome://zotero/content/include.js"/>
+	<script src="hardConfirmationDialog.js"/>
+
+	<hbox flex="1" align="start" class="ob-hard-confirm-body">
+		<hbox id="iconContainer" align="start">
+			<image id="info.icon" class="spaced alert-icon"/>
+		</hbox>
+		<vbox id="infoContainer" flex="1">
+			<description id="infoTitle" hidden="true"/>
+			<description id="infoBody"/>
+
+			<separator class="thin"/>
+
+			<checkbox id="zotero-hardConfirmationDialog-checkbox" hidden="true"
+				oncommand="Zotero.HardConfirmationDialog.onCheckbox(event)" native="true"/>
+			<html:input id="zotero-hardConfirmationDialog-textbox" type="text" hidden="true"
+				onkeyup="Zotero.HardConfirmationDialog.onKeyUp(event)"/>
+
+			<!-- Secondary actions live in content so the dialog button row
+			     only has Cancel + primary Accept (no crushed 4-button layout). -->
+			<html:div id="obSecondaryActions" class="ob-hard-confirm-secondary" hidden="true">
+				<html:button type="button" id="obBtnMoreInfo"
+					class="ob-hard-confirm-link"
+					onclick="Zotero.HardConfirmationDialog.onExtra2();">More Information</html:button>
+				<html:button type="button" id="obBtnAdvanced"
+					class="ob-hard-confirm-quiet"
+					onclick="Zotero.HardConfirmationDialog.onExtra1();">Advanced…</html:button>
+			</html:div>
+		</vbox>
+	</hbox>
+</dialog>
+</window>

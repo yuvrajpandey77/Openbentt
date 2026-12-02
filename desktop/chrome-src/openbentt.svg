@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="36" viewBox="0 0 168 36" role="img">
+  <title>Openbentt</title>
+  <!-- Cursor-dark friendly wordmark: accent O + Openbentt -->
+  <text x="0" y="25"
+        font-family="Segoe UI, Helvetica, Arial, sans-serif"
+        font-size="22"
+        font-weight="700"
+        letter-spacing="-0.02em">
+    <tspan fill="#0078d4">O</tspan><tspan fill="context-fill">penbentt</tspan>
+  </text>
+  <rect x="1" y="30" width="28" height="3" rx="1.5" fill="#0078d4"/>
+</svg>

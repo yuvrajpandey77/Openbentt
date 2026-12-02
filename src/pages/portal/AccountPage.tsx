@@ -12,6 +12,7 @@ import {
   type PortalUser,
 } from "./portalSession";
 import { LibraryBrowser } from "./LibraryBrowser";
+import { CONTACT_PAGE_URL, SUPPORT_EMAIL, supportMailto } from "@/lib/feedback";
 
 function errorMessage(code?: string) {
   switch (code) {
@@ -489,12 +490,20 @@ export default function AccountPage() {
         <section className="ob-portal__pane" aria-labelledby="download-heading">
           <h2 id="download-heading">Desktop app</h2>
           <p className="ob-portal__pane-body">
-            Research, Notebook, agents, and local models live in the desktop app.
+            Openbentt Desktop (Linux) is the Sync client — about 114 MB compressed. Install, sign in,
+            and sync library metadata to your secured Openbentt account. Updates and bug reports:
+            Help → About for version/BuildID, then Support or support@cogerphere.com.
           </p>
           <div className="ob-portal__actions">
             <Link to="/download" className="ob-portal__btn-primary">
-              Get desktop installers
+              Download Openbentt Desktop
             </Link>
+            <a href={supportMailto()} className="ob-portal__btn-secondary">
+              Email {SUPPORT_EMAIL}
+            </a>
+            <a href={CONTACT_PAGE_URL} className="ob-portal__btn-secondary" target="_blank" rel="noreferrer">
+              Contact form
+            </a>
           </div>
         </section>
       ) : null}

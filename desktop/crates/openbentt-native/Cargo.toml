@@ -1,0 +1,20 @@
+[package]
+name = "openbentt-native"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "In-process Openbentt Rust core (cdylib) — direct FFI, no RPC"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "openbentt_native"
+
+[dependencies]
+openbentt-core = { workspace = true }
+sha2 = "0.10"
+md-5 = "0.10"
+hex = "0.4"
+
+[dev-dependencies]
+tempfile = "3"

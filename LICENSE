@@ -2,6 +2,12 @@ MIT License
 
 Copyright (c) 2026 Openbentt contributors
 
+NOTE: The production Openbentt Desktop client under `desktop/` is licensed
+separately under the GNU Affero General Public License v3 (AGPLv3). See
+`desktop/LICENSE` and `desktop/NOTICE`. The MIT terms below apply to the
+portal, API, and other non-desktop portions of this monorepo unless a
+subdirectory states otherwise.
+
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights

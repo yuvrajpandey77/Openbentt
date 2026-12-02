@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { PortalShell } from "./PortalShell";
 import { applyPageSeo } from "@/lib/seo/pageSeo";
-import { CONTACT_PAGE_URL, SUPPORT_EMAIL } from "@/lib/feedback";
+import { CONTACT_PAGE_URL, SUPPORT_EMAIL, supportMailto } from "@/lib/feedback";
 
 type Topic = {
   title: string;
@@ -27,6 +27,8 @@ const TOPICS: Record<string, Topic> = {
       { label: "Connection errors", to: "/support/kb/connection_error" },
       { label: "Sync overview", to: "/support/sync" },
       { label: "Account & security", to: "/account" },
+      { label: "Email support", to: SUPPORT_MAILTO },
+      { label: "Contact form", to: CONTACT_PAGE_URL },
       { label: "Privacy Policy", to: "/privacy" },
       { label: "Terms of Service", to: "/terms" },
       { label: "Download desktop", to: "/download" },
@@ -254,15 +256,18 @@ export default function SupportPage() {
         ) : null}
 
         <div className="ob-support__cta">
-          <Link to="/download" className="ob-portal__btn-primary">
+          <a href={supportMailto(`Openbentt support — ${topic.title}`)} className="ob-portal__btn-primary">
+            Email {SUPPORT_EMAIL}
+          </a>
+          <a href={CONTACT_PAGE_URL} className="ob-portal__btn-secondary" target="_blank" rel="noreferrer">
+            Contact form
+          </a>
+          <Link to="/download" className="ob-portal__btn-secondary">
             Download desktop
           </Link>
           <Link to="/account" className="ob-portal__btn-secondary">
             Open account
           </Link>
-          <a href={CONTACT_PAGE_URL} className="ob-portal__btn-secondary" target="_blank" rel="noreferrer">
-            Contact
-          </a>
         </div>
       </div>
     </PortalShell>

@@ -3,7 +3,8 @@ import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/context/ThemeContext";
 import { githubReleasesLatestUrl, GITHUB_REPO } from "@/config/releaseDownloads";
-import { cogerphereWebsite, footerColumns } from "@/config/marketingContent";
+import { cogerphereWebsite, footerColumns, type FooterLink } from "@/config/marketingContent";
+import { SUPPORT_EMAIL, CONTACT_PAGE_URL, supportMailto } from "@/lib/feedback";
 import { marketingNav } from "@/components/marketing/marketingNav";
 import { cn } from "@/lib/utils";
 import { MarketingHeroBackdrop } from "@/components/marketing/MarketingHeroBackdrop";
@@ -207,10 +208,16 @@ export function MarketingShell({
                   <span className="ov-footer__brand-name font-hand">Openbentt</span>
                 </Link>
                 <p className="ov-footer__tagline font-hand">
-                  Write papers, run agents &amp; local models — <em>in one desktop lab</em>.
+                  Sync your library — <em>secured cloud metadata, files stay local</em>.
                 </p>
                 <p className="ov-footer__blurb">
-                  Desktop lab for LaTeX, Paper Orchestra, agents, and local GGUF. By{" "}
+                  Openbentt Desktop + portal. Issues:{" "}
+                  <a href={supportMailto()}>{SUPPORT_EMAIL}</a>
+                  {" · "}
+                  <a href={CONTACT_PAGE_URL} target="_blank" rel="noreferrer">
+                    contact form
+                  </a>
+                  . By{" "}
                   <a href={cogerphereWebsite} target="_blank" rel="noreferrer">
                     Cogerphere
                   </a>
@@ -219,22 +226,12 @@ export function MarketingShell({
               </div>
               <div className="ov-footer__columns">
                 {footerColumns.map((col) => (
-                  <div key={col.title}>
+                  <div key={col.title} className="ov-footer__col">
                     <p className="ov-footer__heading">{col.title}</p>
                     <ul>
                       {col.links.map((link) => (
                         <li key={link.label}>
-                          {"to" in link ? (
-                            <Link to={link.to}>{link.label}</Link>
-                          ) : link.external === "releases" && releasesUrl ? (
-                            <a href={releasesUrl} target="_blank" rel="noreferrer">
-                              {link.label}
-                            </a>
-                          ) : typeof link.external === "string" ? (
-                            <a href={link.external} target="_blank" rel="noreferrer">
-                              {link.label}
-                            </a>
-                          ) : null}
+                          <FooterAnchor link={link} releasesUrl={releasesUrl} />
                         </li>
                       ))}
                     </ul>
@@ -248,6 +245,8 @@ export function MarketingShell({
                 <Link to="/privacy">Privacy</Link>
                 {" · "}
                 <Link to="/terms">Terms</Link>
+                {" · "}
+                <a href={supportMailto()}>Support</a>
               </p>
               <Link
                 to="/download"
@@ -262,14 +261,30 @@ export function MarketingShell({
           </div>
         ) : (
           <div className={cn("mx-auto px-5 py-14 md:px-8", wideLayout ? "max-w-[1200px]" : "max-w-6xl")}>
-            <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-6">
+            <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_repeat(4,minmax(0,1fr))] lg:items-start">
               <div className="space-y-3">
                 <Link to="/" className="inline-flex items-center gap-2.5">
                   <img src="/openbentt-logo.svg" alt="" width={32} height={32} className="h-8 w-8 rounded-lg" />
                   <span className="font-display text-base font-semibold">Openbentt</span>
                 </Link>
                 <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
-                  Desktop lab for LaTeX, Paper Orchestra, agents, and local GGUF. By{" "}
+                  Sync desktop + portal. Issues:{" "}
+                  <a
+                    href={supportMailto()}
+                    className="font-medium text-foreground/80 underline-offset-4 hover:text-foreground hover:underline"
+                  >
+                    {SUPPORT_EMAIL}
+                  </a>
+                  {" · "}
+                  <a
+                    href={CONTACT_PAGE_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-foreground/80 underline-offset-4 hover:text-foreground hover:underline"
+                  >
+                    contact form
+                  </a>
+                  . By{" "}
                   <a
                     href={cogerphereWebsite}
                     target="_blank"
@@ -282,36 +297,18 @@ export function MarketingShell({
                 </p>
               </div>
               {footerColumns.map((col) => (
-                <div key={col.title}>
+                <div key={col.title} className="min-w-0">
                   <p className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                     {col.title}
                   </p>
                   <ul className="space-y-2 text-sm">
                     {col.links.map((link) => (
                       <li key={link.label}>
-                        {"to" in link ? (
-                          <Link to={link.to} className="text-foreground/75 hover:text-foreground">
-                            {link.label}
-                          </Link>
-                        ) : link.external === "releases" && releasesUrl ? (
-                          <a
-                            href={releasesUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-foreground/75 hover:text-foreground"
-                          >
-                            {link.label}
-                          </a>
-                        ) : typeof link.external === "string" ? (
-                          <a
-                            href={link.external}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-foreground/75 hover:text-foreground"
-                          >
-                            {link.label}
-                          </a>
-                        ) : null}
+                        <FooterAnchor
+                          link={link}
+                          releasesUrl={releasesUrl}
+                          className="text-foreground/75 hover:text-foreground"
+                        />
                       </li>
                     ))}
                   </ul>
@@ -327,11 +324,51 @@ export function MarketingShell({
               <Link to="/terms" className="text-foreground/75 hover:text-foreground">
                 Terms
               </Link>
+              {" · "}
+              <a href={supportMailto()} className="text-foreground/75 hover:text-foreground">
+                Support
+              </a>
             </p>
           </div>
         )}
       </footer>
     </div>
     </DownloadSignupProvider>
+  );
+}
+
+function FooterAnchor({
+  link,
+  releasesUrl,
+  className,
+}: {
+  link: FooterLink;
+  releasesUrl: string | null;
+  className?: string;
+}) {
+  if ("to" in link) {
+    return (
+      <Link to={link.to} className={className}>
+        {link.label}
+      </Link>
+    );
+  }
+  if (link.external === "releases") {
+    if (!releasesUrl) return null;
+    return (
+      <a href={releasesUrl} target="_blank" rel="noreferrer" className={className}>
+        {link.label}
+      </a>
+    );
+  }
+  const isMailto = link.external.startsWith("mailto:");
+  return (
+    <a
+      href={link.external}
+      {...(!isMailto ? { target: "_blank", rel: "noreferrer" } : {})}
+      className={className}
+    >
+      {link.label}
+    </a>
   );
 }

@@ -22,6 +22,27 @@ release
 !.env.example
 *.local
 
+# ---------------------------------------------------------------------------
+# Legacy Electron Openbentt — keep on disk for reference; do not track/ship.
+# Production desktop client is ./desktop/ (AGPLv3 Sync client).
+# ---------------------------------------------------------------------------
+/electron/
+/resources/llama/
+*.AppImage
+Openbentt-*.AppImage
+openbentt_*_amd64.deb
+Openbentt Setup *.exe
+/Openbentt.exe
+openbentt-web-dist.zip
+
+# Desktop runtime binaries / packs (source under desktop/ is tracked)
+/desktop/dist/
+/desktop/target/
+/desktop/app/omni.ja
+/desktop/app/omni.ja.*
+/desktop/*.so
+/desktop/zotero-bin
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -1,0 +1,20 @@
+# Runtime / build artifacts (ship via GitHub Releases, not git)
+/dist/
+/target/
+/profile/
+/test-data/
+/updates/
+*.so
+*.so.*
+zotero-bin
+updater
+glxtest
+firefox*.sig
+libxul.so.sig
+/app/omni.ja
+/app/omni.ja.*
+omni.ja
+omni.ja.*
+*.bak*
+Cargo.lock
+node_modules/
