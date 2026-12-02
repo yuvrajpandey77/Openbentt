@@ -1,0 +1,430 @@
+/**
+ * Shared HTTP router for portal auth + Zotero-compatible desktop sync login.
+ * Used by Vite middleware and Vercel Node handlers.
+ */
+
+import {
+  ensurePortalSchema,
+  createUser,
+  findUserByUsername,
+  findUserById,
+  createWebSession,
+  getWebSession,
+  deleteWebSession,
+  createApiKey,
+  findApiKey,
+  createLoginSession,
+  getLoginSession,
+  completeLoginSession,
+  cancelLoginSession,
+  getLibraryVersion,
+} from "./portalDb";
+import {
+  hashPassword,
+  verifyPassword,
+  randomToken,
+  randomApiKey,
+  rateLimit,
+  clientIp,
+  publicOrigin,
+  parseCookies,
+  sessionCookie,
+  clearCookie,
+} from "./portalSecurity";
+import { signupSchema, loginSchema } from "./portalSchemas";
+
+const COOKIE = "ob_session";
+const SESSION_DAYS = 14;
+
+function json(status, body, extraHeaders = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      ...extraHeaders,
+    },
+  });
+}
+
+function databaseUrl() {
+  return process.env.DATABASE_URL?.trim() || "";
+}
+
+async function readJson(request, max = 8192) {
+  const raw = await request.text();
+  if (raw.length > max) {
+    const err = new Error("too_large");
+    err.status = 413;
+    throw err;
+  }
+  try {
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    const err = new Error("invalid_json");
+    err.status = 400;
+    throw err;
+  }
+}
+
+function secureCookies(request) {
+  const origin = publicOrigin(request);
+  return origin.startsWith("https://");
+}
+
+function databaseUnavailableError(cause) {
+  const err = new Error("database_unavailable");
+  err.status = 503;
+  if (cause) err.cause = cause;
+  return err;
+}
+
+async function requireDb() {
+  const url = databaseUrl();
+  if (!url) throw databaseUnavailableError();
+  try {
+    await ensurePortalSchema(url);
+  } catch (cause) {
+    console.error("[portal] schema/bootstrap failed", cause?.message || cause);
+    throw databaseUnavailableError(cause);
+  }
+  return url;
+}
+
+async function userFromRequest(request, db) {
+  const cookies = parseCookies(request.headers.get("cookie"));
+  const sid = cookies[COOKIE];
+  if (!sid) return null;
+  const session = await getWebSession(db, sid);
+  if (!session) return null;
+  if (new Date(session.expires_at).getTime() < Date.now()) {
+    await deleteWebSession(db, sid);
+    return null;
+  }
+  return {
+    id: session.user_id,
+    username: session.username,
+    email: session.email,
+    displayName: session.display_name,
+    sessionId: session.id,
+  };
+}
+
+async function issueWebSession(request, db, userId) {
+  const id = randomToken(32);
+  const expires = new Date(Date.now() + SESSION_DAYS * 86400_000).toISOString();
+  await createWebSession(db, {
+    id,
+    userId,
+    expiresAt: expires,
+    userAgent: request.headers.get("user-agent")?.slice(0, 240) || "",
+    ip: clientIp(request),
+  });
+  return sessionCookie(COOKIE, id, {
+    maxAgeSec: SESSION_DAYS * 86400,
+    secure: secureCookies(request),
+  });
+}
+
+async function maybeCompleteDesktopSession(db, desktopSession, user) {
+  if (!desktopSession) return null;
+  const row = await getLoginSession(db, desktopSession);
+  if (!row) return { error: "desktop_session_missing" };
+  if (row.status !== "pending") return { error: "desktop_session_not_pending" };
+  if (new Date(row.expires_at).getTime() < Date.now()) return { error: "desktop_session_expired" };
+
+  const apiKey = randomApiKey();
+  await createApiKey(db, { key: apiKey, userId: user.id, name: "Openbentt Desktop" });
+  await completeLoginSession(db, {
+    token: desktopSession,
+    userId: user.id,
+    apiKey,
+    username: user.username,
+  });
+  return { ok: true };
+}
+
+async function handleSignup(request) {
+  const ip = clientIp(request);
+  const rl = rateLimit(`signup:${ip}`, { limit: 8, windowMs: 60_000 });
+  if (!rl.ok) return json(429, { ok: false, error: "rate_limited", retryAfter: rl.retryAfter });
+
+  const db = await requireDb();
+  const body = await readJson(request);
+  const parsed = signupSchema.safeParse(body);
+  if (!parsed.success) {
+    return json(400, { ok: false, error: "validation", issues: parsed.error.flatten() });
+  }
+  const { username, password, email, displayName, desktopSession } = parsed.data;
+  const existing = await findUserByUsername(db, username);
+  if (existing) return json(409, { ok: false, error: "username_taken" });
+
+  const passwordHash = await hashPassword(password);
+  const user = await createUser(db, {
+    username,
+    email: email || null,
+    passwordHash,
+    displayName: displayName || username,
+  });
+  const setCookie = await issueWebSession(request, db, user.id);
+  const desktop = await maybeCompleteDesktopSession(db, desktopSession || "", {
+    id: user.id,
+    username: user.username,
+  });
+  return json(
+    201,
+    {
+      ok: true,
+      user: {
+        id: String(user.id),
+        username: user.username,
+        email: user.email,
+        displayName: user.display_name,
+      },
+      desktopLinked: Boolean(desktop?.ok),
+    },
+    { "Set-Cookie": setCookie }
+  );
+}
+
+async function handleLogin(request) {
+  const ip = clientIp(request);
+  const rl = rateLimit(`login:${ip}`, { limit: 12, windowMs: 60_000 });
+  if (!rl.ok) return json(429, { ok: false, error: "rate_limited", retryAfter: rl.retryAfter });
+
+  const db = await requireDb();
+  const body = await readJson(request);
+  const parsed = loginSchema.safeParse(body);
+  if (!parsed.success) {
+    return json(400, { ok: false, error: "validation", issues: parsed.error.flatten() });
+  }
+  const { username, password, desktopSession } = parsed.data;
+  const user = await findUserByUsername(db, username);
+  if (!user) return json(401, { ok: false, error: "invalid_credentials" });
+  const good = await verifyPassword(password, user.password_hash);
+  if (!good) return json(401, { ok: false, error: "invalid_credentials" });
+
+  const setCookie = await issueWebSession(request, db, user.id);
+  const desktop = await maybeCompleteDesktopSession(db, desktopSession || "", {
+    id: user.id,
+    username: user.username,
+  });
+  if (desktop?.error) {
+    return json(
+      400,
+      { ok: false, error: desktop.error },
+      { "Set-Cookie": setCookie }
+    );
+  }
+
+  return json(
+    200,
+    {
+      ok: true,
+      user: {
+        id: String(user.id),
+        username: user.username,
+        email: user.email,
+        displayName: user.display_name,
+      },
+      desktopLinked: Boolean(desktop?.ok),
+    },
+    { "Set-Cookie": setCookie }
+  );
+}
+
+async function handleLogout(request) {
+  const db = await requireDb();
+  const cookies = parseCookies(request.headers.get("cookie"));
+  if (cookies[COOKIE]) await deleteWebSession(db, cookies[COOKIE]);
+  return json(
+    200,
+    { ok: true },
+    { "Set-Cookie": clearCookie(COOKIE, { secure: secureCookies(request) }) }
+  );
+}
+
+async function handleMe(request) {
+  const db = await requireDb();
+  const user = await userFromRequest(request, db);
+  if (!user) return json(401, { ok: false, error: "unauthorized" });
+  return json(200, {
+    ok: true,
+    user: {
+      id: String(user.id),
+      username: user.username,
+      email: user.email,
+      displayName: user.displayName,
+    },
+  });
+}
+
+/** POST /api/zotero/keys/sessions — desktop starts login */
+async function handleCreateKeySession(request) {
+  const ip = clientIp(request);
+  const rl = rateLimit(`keysessions:${ip}`, { limit: 30, windowMs: 60_000 });
+  if (!rl.ok) return json(429, { error: "Rate limit exceeded" });
+
+  const db = await requireDb();
+  const token = randomToken(24);
+  const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
+  await createLoginSession(db, { token, expiresAt });
+  const origin = publicOrigin(request);
+  return json(201, {
+    sessionToken: token,
+    loginURL: `${origin}/login?session=${encodeURIComponent(token)}`,
+  });
+}
+
+/** GET /api/zotero/keys/sessions/:token */
+async function handleCheckKeySession(_request, token) {
+  const db = await requireDb();
+  const row = await getLoginSession(db, token);
+  if (!row) return json(404, { error: "Not found" });
+  if (new Date(row.expires_at).getTime() < Date.now() && row.status === "pending") {
+    return json(410, { error: "Expired" });
+  }
+  if (row.status === "cancelled") return json(410, { error: "Cancelled" });
+  if (row.status !== "completed") {
+    return json(200, { status: "pending" });
+  }
+  return json(200, {
+    status: "completed",
+    apiKey: row.api_key,
+    userID: Number(row.user_id),
+    username: row.username,
+  });
+}
+
+async function handleCancelKeySession(_request, token) {
+  const db = await requireDb();
+  await cancelLoginSession(db, token);
+  return json(204, {});
+}
+
+function apiKeyFromRequest(request) {
+  const auth = request.headers.get("authorization") || "";
+  const m = auth.match(/^Bearer\s+(.+)$/i);
+  if (m) return m[1].trim();
+  return request.headers.get("zotero-api-key")?.trim() || "";
+}
+
+async function handleGetKey(request) {
+  const db = await requireDb();
+  const key = apiKeyFromRequest(request);
+  if (!key) return json(403, { error: "Forbidden" });
+  const row = await findApiKey(db, key);
+  if (!row) return json(403, { error: "Forbidden" });
+  return json(200, {
+    key: row.key,
+    userID: Number(row.user_id),
+    username: row.username,
+    displayName: row.display_name,
+    access: { user: { library: true, notes: true, write: true, files: true } },
+  });
+}
+
+/** Minimal empty library sync surface so the desktop can leave api.zotero.org. */
+async function handleUserLibrary(request, userId, restPath) {
+  const db = await requireDb();
+  const key = apiKeyFromRequest(request);
+  if (!key) return json(403, { error: "Forbidden" });
+  const row = await findApiKey(db, key);
+  if (!row || String(row.user_id) !== String(userId)) return json(403, { error: "Forbidden" });
+
+  const version = await getLibraryVersion(db, userId);
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Last-Modified-Version": String(version),
+    "Cache-Control": "no-store",
+  };
+
+  // Empty collections/items/searches/tags for a fresh Openbentt library.
+  if (!restPath || restPath === "" || restPath === "/") {
+    return new Response(JSON.stringify([]), { status: 200, headers });
+  }
+  if (
+    restPath.startsWith("items") ||
+    restPath.startsWith("collections") ||
+    restPath.startsWith("searches") ||
+    restPath.startsWith("tags") ||
+    restPath.startsWith("publications")
+  ) {
+    return new Response(JSON.stringify([]), { status: 200, headers });
+  }
+  if (restPath.startsWith("settings")) {
+    return new Response(JSON.stringify({}), { status: 200, headers });
+  }
+  return json(404, { error: "Not found" });
+}
+
+/**
+ * @param {Request} request
+ * @param {string} pathname already without query
+ */
+function corsHeaders(request) {
+  // Desktop sync clients are non-browser or same-site; avoid invalid
+  // Access-Control-Allow-Origin: * combined with credentials.
+  const origin = request.headers.get("origin");
+  const headers = {
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, Zotero-API-Key",
+    "Vary": "Origin",
+  };
+  if (origin) {
+    headers["Access-Control-Allow-Origin"] = origin;
+    headers["Access-Control-Allow-Credentials"] = "true";
+  } else {
+    headers["Access-Control-Allow-Origin"] = "*";
+  }
+  return headers;
+}
+
+export async function handlePortalRequest(request, pathname) {
+  try {
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: corsHeaders(request),
+      });
+    }
+
+    if (pathname === "/api/auth/signup" && request.method === "POST") return handleSignup(request);
+    if (pathname === "/api/auth/login" && request.method === "POST") return handleLogin(request);
+    if (pathname === "/api/auth/logout" && request.method === "POST") return handleLogout(request);
+    if (pathname === "/api/auth/me" && request.method === "GET") return handleMe(request);
+
+    if (pathname === "/api/zotero/keys/sessions" && request.method === "POST") {
+      return handleCreateKeySession(request);
+    }
+    const sessionMatch = pathname.match(/^\/api\/zotero\/keys\/sessions\/([^/]+)$/);
+    if (sessionMatch) {
+      const token = decodeURIComponent(sessionMatch[1]);
+      if (request.method === "GET") return handleCheckKeySession(request, token);
+      if (request.method === "DELETE") return handleCancelKeySession(request, token);
+    }
+    if (pathname === "/api/zotero/keys/current" && request.method === "GET") {
+      return handleGetKey(request);
+    }
+    const userLib = pathname.match(/^\/api\/zotero\/users\/(\d+)(?:\/(.*))?$/);
+    if (userLib && (request.method === "GET" || request.method === "HEAD")) {
+      return handleUserLibrary(request, userLib[1], userLib[2] || "");
+    }
+
+    return json(404, { ok: false, error: "not_found" });
+  } catch (err) {
+    const msg = String(err?.message || "");
+    const looksLikeDb =
+      err?.status === 503 ||
+      msg === "database_unavailable" ||
+      /database|neon|postgres|ECONNREFUSED|ENOTFOUND|fetch failed|password authentication|connection/i.test(
+        msg
+      );
+    const status = err?.status || (looksLikeDb ? 503 : 500);
+    const code = looksLikeDb ? "database_unavailable" : msg || "internal";
+    if (status >= 500 || looksLikeDb) console.error("[portal]", err);
+    return json(status, { ok: false, error: code });
+  }
+}
+
+export { COOKIE as PORTAL_COOKIE };
