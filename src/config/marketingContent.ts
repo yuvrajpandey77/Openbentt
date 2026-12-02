@@ -86,10 +86,94 @@ export const hero = {
   /** Hand-style subhead under the Caveat hero title */
   subhead: "Simple, local-first, yet ",
   subheadEmphasis: "powerful.",
+  platforms: "Available for Windows, Linux, and macOS",
   terminalLine: "> openbentt · notebook · paper · agents · gguf",
   primaryCta: { label: "Download desktop", to: "/download" },
   secondaryCta: { label: "All platforms", to: "/download" },
 };
+
+/** Long-form “Meet Openbentt” blocks — Zotero-like depth, Openbentt product truth */
+export type MeetFeature = {
+  id: string;
+  title: string;
+  body: string;
+  cta?: { label: string; to: string };
+  shot?: { src: string; alt: string; width: number; height: number };
+  reverse?: boolean;
+};
+
+export const meetIntro = {
+  title: "Meet Openbentt.",
+  lead: "Collect sources, write papers, run agents, and keep work local — with optional Sync and a web portal when you need them.",
+} as const;
+
+export const meetFeatures: MeetFeature[] = [
+  {
+    id: "write",
+    title: "Write papers in one place.",
+    body: "Notebook keeps main.tex beside a live PDF. Use BusyTeX in the browser path, or tectonic and pdflatex on desktop. Meridian prompts apply straight into source — abstracts, outlines, captions, and citation hygiene with your chat model.",
+    shot: productShots.notebook,
+    cta: { label: "Download for Notebook", to: "/download" },
+  },
+  {
+    id: "paper",
+    title: "Run the full paper workflow.",
+    body: "Paper Orchestra stages materials, drafts, and artifacts end to end, then lands results in Notebook. Engine logs survive when you leave for Chat and come back — so long runs stay inspectable.",
+    shot: productShots.paper,
+    reverse: true,
+    cta: { label: "Download for Paper", to: "/download" },
+  },
+  {
+    id: "agents",
+    title: "Hand work to local agents.",
+    body: "OpenCode runs beside Chat with approvals and an activity terminal. Openbentt auto-detects Claude, Codex, Cursor, Aider, and Gemini. Model Arena compares two to four models on one prompt with latency and tokens per second.",
+    shot: productShots.chat,
+    cta: { label: "Get desktop agents", to: "/download" },
+  },
+  {
+    id: "local",
+    title: "Keep research on your machine.",
+    body: "Research Labs hold PDFs, BibTeX, and library connections on disk with local theme synthesis — not a hosted paper dump. Pull Hugging Face GGUF quants and chat through bundled llama-server without installing llama.cpp yourself.",
+    shot: productShots.projects,
+    reverse: true,
+    cta: { label: "Install desktop", to: "/download" },
+  },
+  {
+    id: "sync",
+    title: "Stay in sync when you want.",
+    body: "Optional Openbentt Sync stores library metadata — titles, authors, collections, notes, and tags — in Openbentt’s secured cloud database over HTTPS. Data stays private to your account. PDFs and attachments remain with the desktop app; the web portal browses synced metadata.",
+    cta: { label: "Create an account", to: "/signup" },
+  },
+  {
+    id: "portal",
+    title: "Desktop app and web portal.",
+    body: "The full lab lives in the desktop app on Windows, Linux, and macOS — Notebook, Paper Orchestra, agents, Arena, Labs, and offline GGUF. Sign in on the web portal to manage your account, link desktop Sync, and browse library metadata from any browser.",
+    cta: { label: "Open the portal", to: "/login" },
+    reverse: true,
+  },
+  {
+    id: "local-first",
+    title: "Local-first by design.",
+    body: "Openbentt is free and open source. Chat history, compiles, and weights stay on your machine. Provider tokens use OS-backed secrets. Sync is optional — you stay in control of your own data.",
+    cta: { label: "Read the latest news", to: "/news" },
+  },
+];
+
+export const downloadStrip = {
+  title: "Download Openbentt",
+  body: "Free and open source for Windows, Linux, and macOS. Optional email for release notes — you can always skip.",
+  primaryCta: { label: "Download desktop", to: "/download" },
+  secondaryCta: { label: "All platforms", to: "/download" },
+} as const;
+
+export const syncCallout = {
+  title: "Sync & storage",
+  body: "Openbentt Sync uploads library metadata to Openbentt’s secured database. File storage stays local on desktop; the portal reads metadata only.",
+  links: [
+    { label: "Help & Sync", to: "/support" },
+    { label: "Account", to: "/account" },
+  ],
+} as const;
 
 export type OverviewMode = {
   id: string;
@@ -199,8 +283,15 @@ export const overviewUseCases: UseCase[] = [
     id: "labs",
     label: "Research Labs",
     title: "Research library",
-    detail: "PDFs, Zotero, and BibTeX stay on disk.",
+    detail: "PDFs, BibTeX, and library connections on disk.",
     proof: "Local theme synthesis. Not a hosted paper dump.",
+  },
+  {
+    id: "sync",
+    label: "Openbentt Sync",
+    title: "Sync metadata",
+    detail: "Library metadata in Openbentt’s secured database.",
+    proof: "Desktop Sync + web portal. Files stay local.",
   },
 ];
 
@@ -306,12 +397,13 @@ export const productStories: ProductStory[] = overviewModes.map((m, i) => ({
 export const localBoundary = {
   eyebrow: "Local by design",
   title: "Prompts, papers, and weights stay on your machine.",
-  body: "No account wall. No prompt retention on our servers.",
+  body: "No account wall for the desktop lab. Optional Sync stores library metadata only in Openbentt’s secured database.",
   lines: [
     "chat history on disk",
     "GGUF via bundled llama-server",
     "Notebook compile without shipping source",
     "OS-backed secrets for provider tokens",
+    "Sync: metadata in Openbentt’s secured DB",
   ],
 } as const;
 
@@ -439,7 +531,7 @@ export const cogerphereWebsite = "https://cogerphere.com" as const;
 export const mission = {
   eyebrow: "Try Openbentt",
   title: "Install the desktop lab today",
-  body: "Windows, Linux, and macOS — Notebook, Paper Orchestra, agents, Arena, Labs, and offline GGUF.",
+  body: "Windows, Linux, and macOS — Notebook, Paper Orchestra, agents, Arena, Labs, and offline GGUF. Optional Sync and a web portal when you need library metadata in the cloud.",
   cta: { label: "Download Openbentt", to: "/download" },
 };
 

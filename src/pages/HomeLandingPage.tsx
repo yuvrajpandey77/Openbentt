@@ -2,6 +2,10 @@ import React, { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { MarketingShell } from "@/components/marketing/MarketingShell";
 import { MarketingOverviewHero } from "@/components/marketing/MarketingOverviewHero";
+import { MarketingMeetFeatures } from "@/components/marketing/MarketingMeetFeatures";
+import { MarketingUseStrip } from "@/components/marketing/MarketingUseStrip";
+import { MarketingDownloadStrip } from "@/components/marketing/MarketingDownloadStrip";
+import { NewsStrip } from "@/components/marketing/NewsStrip";
 import { useSuggestedDownload } from "@/components/marketing/useSuggestedDownload";
 import { useDownloadSignup } from "@/components/marketing/DownloadSignupProvider";
 import { mission } from "@/config/marketingContent";
@@ -17,6 +21,10 @@ const HomeLandingPage: React.FC = () => {
     <MarketingShell homeAnchors overview>
       <main className="ov-main">
         <MarketingOverviewHero />
+        <MarketingMeetFeatures />
+        <MarketingUseStrip />
+        <MarketingDownloadStrip />
+        <NewsStrip compact />
         <HomeMissionCta />
       </main>
     </MarketingShell>
@@ -68,10 +76,7 @@ function HomeMissionCta() {
               {downloadLabel}
             </Link>
           )}
-          <Link
-            to="/login"
-            className="ov-btn-text"
-          >
+          <Link to="/login" className="ov-btn-text">
             Log in →
           </Link>
         </div>

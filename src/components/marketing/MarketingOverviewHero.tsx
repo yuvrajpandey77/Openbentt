@@ -26,6 +26,8 @@ export function MarketingOverviewHero() {
           </p>
         )}
 
+        {hero.platforms ? <p className="ov-hero__platforms">{hero.platforms}</p> : null}
+
         <div className="ov-hero__cta">
           <Link
             to={hero.primaryCta.to}

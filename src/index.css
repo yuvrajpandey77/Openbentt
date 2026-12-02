@@ -1673,8 +1673,122 @@
     background-size: 100% 2px;
   }
 
+  .ov-hero__platforms {
+    @apply mt-4 max-w-xl text-sm font-medium tracking-normal text-white/55 md:text-[0.95rem];
+  }
+
   .ov-hero__cta {
     @apply mt-8 flex flex-wrap items-center justify-center gap-5 md:mt-10;
+  }
+
+  /* Zotero-like long-form meet / feature rows */
+  .ov-meet {
+    @apply relative border-t border-white/10 py-20 md:py-28;
+    background: #181818;
+  }
+
+  .ov-meet__intro {
+    @apply mx-auto max-w-3xl text-center;
+  }
+
+  .ov-meet__intro h2 {
+    @apply text-4xl font-bold text-white md:text-5xl lg:text-[3.35rem] lg:leading-[1.05];
+    font-family: var(--font-caveat);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+
+  .ov-meet__lead {
+    @apply mx-auto mt-5 max-w-2xl text-base leading-relaxed text-white/55 md:text-lg;
+  }
+
+  .ov-meet__stack {
+    @apply mt-16 flex flex-col gap-20 md:mt-20 md:gap-28;
+  }
+
+  .ov-meet__row {
+    @apply grid items-center gap-10 lg:grid-cols-2 lg:gap-16;
+  }
+
+  .ov-meet__row--reverse {
+    @apply lg:[&>div:first-child]:order-2 lg:[&>figure]:order-1;
+  }
+
+  .ov-meet__row--text {
+    @apply lg:grid-cols-1;
+  }
+
+  .ov-meet__row--text .ov-meet__copy {
+    @apply mx-auto max-w-2xl text-center;
+  }
+
+  .ov-meet__row--text .ov-link {
+    @apply justify-center;
+  }
+
+  .ov-meet__copy h3 {
+    @apply text-3xl font-bold leading-tight text-white md:text-4xl lg:text-[2.75rem];
+    font-family: var(--font-caveat);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+
+  .ov-meet__copy p {
+    @apply mt-4 text-base leading-relaxed text-white/55 md:text-lg;
+  }
+
+  .ov-meet__figure {
+    @apply min-w-0;
+  }
+
+  .ov-window--panel {
+    background: #252526;
+  }
+
+  .ov-sync-callout {
+    @apply mt-20 border-t border-white/10 pt-14 md:mt-24 md:pt-16;
+  }
+
+  .ov-sync-callout__inner {
+    @apply mx-auto max-w-2xl text-center;
+  }
+
+  .ov-sync-callout__inner h3 {
+    @apply text-3xl font-bold text-white md:text-4xl;
+    font-family: var(--font-caveat);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+
+  .ov-sync-callout__inner p {
+    @apply mt-4 text-base leading-relaxed text-white/55 md:text-lg;
+  }
+
+  .ov-sync-callout__links {
+    @apply mt-6 flex flex-wrap items-center justify-center gap-6;
+  }
+
+  .ov-download-strip {
+    @apply relative border-t border-white/10 py-20 md:py-24;
+    background: #1e1e1e;
+  }
+
+  .ov-download-strip__inner {
+    @apply flex flex-col items-center text-center;
+  }
+
+  .ov-download-strip__inner h2 {
+    @apply text-4xl font-bold text-white md:text-5xl lg:text-[3.25rem];
+    font-family: var(--font-caveat);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+
+  .ov-download-strip__body {
+    @apply mt-4 max-w-xl text-xl text-white/65 md:text-2xl;
+    font-family: var(--font-caveat);
+    font-weight: 600;
+    letter-spacing: 0.01em;
   }
 
   .ov-btn-primary {

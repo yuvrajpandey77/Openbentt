@@ -6,7 +6,7 @@ export function MarketingUseStrip() {
     <section id="uses" className="ov-uses" aria-label="What you can do">
       <div className="ov-container">
         <h2 className="ov-uses__heading font-hand">
-          Use Openbentt for <span className="ov-mark-yellow">papers</span>, agents, and everything in between.
+          Use Openbentt for <span className="ov-mark-yellow">papers</span>, agents, Sync, and everything in between.
         </h2>
         <ul className="ov-uses__rail">
           {overviewUseCases.map((u) => (

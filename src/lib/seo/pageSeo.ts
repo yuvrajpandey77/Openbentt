@@ -65,7 +65,7 @@ export const marketingSeo = {
   home: {
     title: "Openbentt | write papers, run agents & local models",
     description:
-      "Desktop-first, local-first AI research workspace. Notebook with live PDF, Paper Orchestra, agents, and offline GGUF — Windows, macOS, and Linux.",
+      "Desktop-first, local-first AI research workspace. Notebook with live PDF, Paper Orchestra, agents, offline GGUF, optional Sync to Openbentt’s secured database, and a web portal — Windows, macOS, and Linux.",
     path: "/",
   },
   download: {
