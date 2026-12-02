@@ -1,12 +1,16 @@
 /**
  * Password hashing, tokens, and in-process rate limits for the portal APIs.
  * Uses Web Crypto so handlers can run on Vercel Edge (same as download-signup).
+ * bcryptjs is loaded lazily — top-level import breaks some Edge bundles.
  */
-
-import bcrypt from "bcryptjs";
 
 const BCRYPT_ROUNDS = 12;
 const buckets = new Map();
+
+async function bcryptApi() {
+  const mod = await import("bcryptjs");
+  return mod.default || mod;
+}
 
 function randomBytes(size) {
   const out = new Uint8Array(size);
@@ -25,6 +29,7 @@ function bytesToBase64Url(bytes) {
  * @returns {Promise<string>}
  */
 export async function hashPassword(password) {
+  const bcrypt = await bcryptApi();
   return bcrypt.hash(password, BCRYPT_ROUNDS);
 }
 
@@ -34,6 +39,7 @@ export async function hashPassword(password) {
  * @returns {Promise<boolean>}
  */
 export async function verifyPassword(password, hash) {
+  const bcrypt = await bcryptApi();
   return bcrypt.compare(password, hash);
 }
 

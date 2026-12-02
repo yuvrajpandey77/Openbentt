@@ -6,44 +6,42 @@ export const config = { runtime: "edge" };
 
 function resolvePath(request: Request): string {
   const url = new URL(request.url);
-
   const fromQuery = url.searchParams.get("obpath");
-  if (fromQuery?.startsWith("/api/")) return fromQuery;
+  if (fromQuery?.startsWith("/api/")) return fromQuery.split("?")[0];
 
   const headerPath =
     request.headers.get("x-invoke-path") ||
     request.headers.get("x-matched-path") ||
     request.headers.get("x-vercel-original-path") ||
-    request.headers.get("x-forwarded-uri") ||
     "";
-  if (headerPath.startsWith("/api/auth/") || headerPath.startsWith("/api/zotero/")) {
-    return headerPath.split("?")[0];
-  }
+  const cleaned = headerPath.split("?")[0];
+  if (cleaned.startsWith("/api/auth/") || cleaned.startsWith("/api/zotero/")) return cleaned;
 
-  // After rewrite, Vercel often keeps the original path on request.url.
   if (url.pathname.startsWith("/api/auth/") || url.pathname.startsWith("/api/zotero/")) {
     return url.pathname;
-  }
-
-  // Fallback when rewritten to /api/portal — use referer path only if it is portal API.
-  const referer = request.headers.get("referer") || "";
-  try {
-    const refPath = new URL(referer).pathname;
-    if (refPath.startsWith("/api/auth/") || refPath.startsWith("/api/zotero/")) return refPath;
-  } catch {
-    /* ignore */
   }
 
   return url.pathname;
 }
 
 export default async function handler(request: Request): Promise<Response> {
+  const pathname = resolvePath(request);
+
+  // Diagnostic short-circuit so we can tell routing vs import failures apart.
+  if (new URL(request.url).searchParams.get("ping") === "1") {
+    return new Response(JSON.stringify({ ok: true, ping: true, pathname }), {
+      status: 200,
+      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+    });
+  }
+
   try {
     const { handlePortalRequest } = await import("../server/portalRouter.mjs");
-    return await handlePortalRequest(request, resolvePath(request));
+    return await handlePortalRequest(request, pathname);
   } catch (err) {
-    console.error("[api/portal]", err);
-    return new Response(JSON.stringify({ ok: false, error: "internal" }), {
+    const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    console.error("[api/portal]", pathname, message);
+    return new Response(JSON.stringify({ ok: false, error: "internal", detail: message.slice(0, 200) }), {
       status: 500,
       headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
     });
