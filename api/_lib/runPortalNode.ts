@@ -8,7 +8,8 @@ import { handlePortalRequest } from "../../server/portalRouter.mjs";
 export const portalNodeConfig = {
   runtime: "nodejs" as const,
   maxDuration: 30,
-  includeFiles: ["server/portal*.mjs"],
+  // Ensure portal ESM modules ship with each serverless function (NFT + glob).
+  includeFiles: ["server/portal*.mjs", "server/portalDb.mjs", "server/portalRouter.mjs", "server/portalSchemas.mjs", "server/portalSecurity.mjs"],
 };
 
 function resolvePath(
