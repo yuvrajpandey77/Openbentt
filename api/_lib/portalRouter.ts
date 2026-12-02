@@ -68,19 +68,28 @@ const DAY_MS = 24 * 60 * 60_000;
 
 /** Soft cap on active synced objects per user (metadata only; prevents unbounded growth). */
 const SYNC_OBJECT_SOFT_CAP = 50_000;
-/** Max objects accepted in a single sync write body. */
+/** Max objects accepted in a single sync write body (desktop MAX_OBJECTS_PER_REQUEST is 100). */
 const SYNC_WRITE_BATCH_MAX = 100;
+/** Per-user sync ceilings — must tolerate full library uploads on a single Edge isolate. */
+const SYNC_USER_READ_PER_MIN = 2_000;
+const SYNC_USER_WRITE_PER_MIN = 600;
+const SYNC_IP_READ_PER_MIN = 4_000;
+const SYNC_IP_WRITE_PER_MIN = 1_200;
 
 /**
  * Web auth / portal rate limits (per-IP unless noted).
  * Desktop Sync shares /api/zotero/* — keep those generous enough for legitimate sync.
  */
 function portalRateLimited(rl) {
-  return json(429, { ok: false, error: "rate_limited", retryAfter: rl.retryAfter });
+  return json(429, { ok: false, error: "rate_limited", retryAfter: rl.retryAfter }, {
+    "Retry-After": String(rl.retryAfter ?? 60),
+  });
 }
 
 function syncRateLimited(rl) {
-  return json(429, { error: "Rate limit exceeded", retryAfter: rl.retryAfter });
+  return json(429, { error: "Rate limit exceeded", retryAfter: rl.retryAfter }, {
+    "Retry-After": String(rl.retryAfter ?? 60),
+  });
 }
 
 function takeLimit(key, limit, windowMs) {
@@ -613,6 +622,57 @@ function parseObjectTypeFromPath(restPath) {
   return null;
 }
 
+/**
+ * Parse Zotero-style library subpaths used by desktop Sync + ZFS file sync.
+ * Critical: `/items/{key}/file` must NOT be treated as a normal item list/write.
+ */
+function parseLibrarySubpath(restPath) {
+  const parts = String(restPath || "")
+    .split("?")[0]
+    .replace(/^\/+|\/+$/g, "")
+    .split("/")
+    .filter(Boolean);
+  const top = parts[0] || "";
+  if (!top) return { kind: "root" };
+  if (top === "deleted") return { kind: "deleted" };
+  if (top === "settings") return { kind: "settings" };
+  if (top === "groups") return { kind: "groups" };
+  if (top === "publications") return { kind: "publications" };
+  if (top === "fulltext") return { kind: "fulltext" };
+
+  const typeMap = {
+    items: "item",
+    collections: "collection",
+    searches: "search",
+    tags: "tag",
+  };
+  const objectType = typeMap[top];
+  if (!objectType) return { kind: "unknown" };
+
+  if (parts[1] === "top") {
+    return { kind: "objects", objectType, topOnly: true };
+  }
+
+  if (parts.length >= 2 && /^[A-Z0-9]{8}$/i.test(parts[1])) {
+    const objectKey = parts[1];
+    const sub = parts[2] || "";
+    if (sub === "file") return { kind: "file", objectType, objectKey };
+    if (sub === "fulltext") return { kind: "itemFulltext", objectKey };
+    if (sub === "children") return { kind: "children", objectKey };
+    if (objectType === "collection" && sub === "items") {
+      return {
+        kind: "objects",
+        objectType: "item",
+        collectionKey: objectKey,
+        topOnly: parts[3] === "top",
+      };
+    }
+    return { kind: "objects", objectType, objectKey };
+  }
+
+  return { kind: "objects", objectType };
+}
+
 function envelopeFromRow(row, userId, username, displayName) {
   const data = row.data || {};
   return {
@@ -640,56 +700,140 @@ async function authorizeLibraryUser(request, userId) {
   return { db, row };
 }
 
+/**
+ * Attachment file storage is not hosted yet. Stub ZFS endpoints so Sync does not
+ * mis-parse item JSON as file metadata (which throws and aborts sync).
+ */
+function handleFileStorageStub(request, version) {
+  const headers = libraryHeaders(version);
+  if (request.method === "GET" || request.method === "HEAD") {
+    // ZFS treats 404 as "no remote file" and continues.
+    return new Response(null, { status: 404, headers });
+  }
+  if (request.method === "POST") {
+    // Pretend the file already exists so desktop skips S3 upload without erroring.
+    return new Response(JSON.stringify({ exists: 1 }), {
+      status: 200,
+      headers,
+    });
+  }
+  if (request.method === "DELETE") {
+    return new Response(null, { status: 204, headers });
+  }
+  return json(405, { error: "Method not allowed" }, headers);
+}
+
+/** Full-text index sync stubs (metadata sync must not 404 here). */
+async function handleFulltextStub(request, db, userId, version, format) {
+  const headers = libraryHeaders(version);
+  if (request.method === "GET" || request.method === "HEAD") {
+    const body = format === "versions" ? {} : [];
+    return new Response(JSON.stringify(body), { status: 200, headers });
+  }
+  if (request.method === "POST" || request.method === "PUT" || request.method === "PATCH") {
+    const ifUnmod = request.headers.get("if-unmodified-since-version");
+    if (ifUnmod != null && String(ifUnmod) !== String(version)) {
+      return new Response(JSON.stringify({ error: "Library version mismatch" }), {
+        status: 412,
+        headers,
+      });
+    }
+    const payload = await readJson(request, 2_000_000).catch(() => []);
+    const objects = Array.isArray(payload) ? payload : [payload];
+    const next = await bumpLibraryVersion(db, userId);
+    const successful = {};
+    const success = {};
+    for (let i = 0; i < objects.length; i++) {
+      const key = String(objects[i]?.key || "").trim();
+      if (!/^[A-Z0-9]{8}$/i.test(key)) continue;
+      successful[String(i)] = { key, version: next };
+      success[String(i)] = key;
+    }
+    return new Response(
+      JSON.stringify({ successful, success, unchanged: {}, failed: {} }),
+      { status: 200, headers: libraryHeaders(next) },
+    );
+  }
+  return json(405, { error: "Method not allowed" }, headers);
+}
+
 /** Zotero-compatible user library sync surface (read + write). */
 async function handleUserLibrary(request, userId, restPath) {
+  const auth = await authorizeLibraryUser(request, userId);
+  if (auth.error) return auth.error;
+  const { db, row } = auth;
+
   const ip = clientIp(request);
   const isWrite = ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
   const rlUser = takeLimit(
     `syncul:${isWrite ? "w" : "r"}:${userId}`,
-    isWrite ? 120 : 300,
+    isWrite ? SYNC_USER_WRITE_PER_MIN : SYNC_USER_READ_PER_MIN,
     60_000,
   );
   if (!rlUser.ok) return syncRateLimited(rlUser);
-  const rlIp = takeLimit(`syncip:${isWrite ? "w" : "r"}:${ip}`, isWrite ? 240 : 600, 60_000);
+  const rlIp = takeLimit(
+    `syncip:${isWrite ? "w" : "r"}:${ip}`,
+    isWrite ? SYNC_IP_WRITE_PER_MIN : SYNC_IP_READ_PER_MIN,
+    60_000,
+  );
   if (!rlIp.ok) return syncRateLimited(rlIp);
-
-  const auth = await authorizeLibraryUser(request, userId);
-  if (auth.error) return auth.error;
-  const { db, row } = auth;
 
   const url = new URL(request.url);
   const since = Number(url.searchParams.get("since") || 0) || 0;
   const format = url.searchParams.get("format") || "";
   const version = await getLibraryVersion(db, userId);
   const headers = libraryHeaders(version);
+  const parsed = parseLibrarySubpath(restPath);
 
   // Conditional GET: nothing changed
   const ifMod = request.headers.get("if-modified-since-version");
   if (
     (request.method === "GET" || request.method === "HEAD") &&
     ifMod != null &&
-    String(ifMod) === String(version)
+    String(ifMod) === String(version) &&
+    parsed.kind !== "file"
   ) {
     return new Response(null, { status: 304, headers });
   }
 
-  const pathOnly = String(restPath || "").split("?")[0].replace(/^\/+|\/+$/g, "");
+  if (parsed.kind === "file") {
+    return handleFileStorageStub(request, version);
+  }
+
+  if (parsed.kind === "fulltext") {
+    return handleFulltextStub(request, db, userId, version, format);
+  }
+
+  if (parsed.kind === "itemFulltext") {
+    if (request.method === "GET" || request.method === "HEAD") {
+      return new Response(null, { status: 404, headers });
+    }
+    if (request.method === "PUT" || request.method === "POST") {
+      await request.text().catch(() => "");
+      const next = await bumpLibraryVersion(db, userId);
+      return new Response(JSON.stringify({}), {
+        status: 200,
+        headers: libraryHeaders(next),
+      });
+    }
+    return json(405, { error: "Method not allowed" }, headers);
+  }
 
   if (request.method === "GET" || request.method === "HEAD") {
-    if (!pathOnly) {
+    if (parsed.kind === "root") {
       return new Response(JSON.stringify([]), { status: 200, headers });
     }
 
-    if (pathOnly === "deleted" || pathOnly.startsWith("deleted/")) {
+    if (parsed.kind === "deleted") {
       const deleted = await listDeletedSyncedObjects(db, userId, since);
       return new Response(JSON.stringify(deleted), { status: 200, headers });
     }
 
-    if (pathOnly === "settings" || pathOnly.startsWith("settings/")) {
+    if (parsed.kind === "settings") {
       return new Response(JSON.stringify({}), { status: 200, headers });
     }
 
-    if (pathOnly === "groups" || pathOnly.startsWith("groups")) {
+    if (parsed.kind === "groups") {
       // Openbentt portal MVP: no groups yet
       if (format === "versions") {
         return new Response(JSON.stringify({}), { status: 200, headers });
@@ -697,26 +841,37 @@ async function handleUserLibrary(request, userId, restPath) {
       return new Response(JSON.stringify([]), { status: 200, headers });
     }
 
-    if (pathOnly.startsWith("publications")) {
+    if (parsed.kind === "publications") {
       return new Response(JSON.stringify(format === "versions" ? {} : []), {
         status: 200,
         headers,
       });
     }
 
-    const objectType = parseObjectTypeFromPath(pathOnly);
-    if (!objectType) return json(404, { error: "Not found" });
+    if (parsed.kind === "children") {
+      // Children are included in item payloads for MVP sync.
+      return new Response(JSON.stringify(format === "versions" ? {} : []), {
+        status: 200,
+        headers,
+      });
+    }
+
+    if (parsed.kind !== "objects" || !parsed.objectType) {
+      return json(404, { error: "Not found" }, headers);
+    }
 
     const keyParam =
-      url.searchParams.get(objectType + "Key") ||
+      url.searchParams.get(parsed.objectType + "Key") ||
       url.searchParams.get("itemKey") ||
       url.searchParams.get("collectionKey") ||
       url.searchParams.get("searchKey");
     const keys = keyParam
       ? keyParam.split(",").map((k) => k.trim()).filter(Boolean)
-      : null;
+      : parsed.objectKey
+        ? [parsed.objectKey]
+        : null;
 
-    const rows = await listSyncedObjects(db, userId, objectType, {
+    const rows = await listSyncedObjects(db, userId, parsed.objectType, {
       since: format === "versions" || since ? since : 0,
       keys,
       includeDeleted: false,
@@ -726,6 +881,18 @@ async function handleUserLibrary(request, userId, restPath) {
       const versions = {};
       for (const r of rows) versions[r.object_key] = Number(r.version) || 0;
       return new Response(JSON.stringify(versions), { status: 200, headers });
+    }
+
+    if (parsed.objectKey && rows.length === 1) {
+      return new Response(
+        JSON.stringify(
+          envelopeFromRow(rows[0], userId, row.username, row.display_name)
+        ),
+        { status: 200, headers }
+      );
+    }
+    if (parsed.objectKey && rows.length === 0) {
+      return new Response(null, { status: 404, headers });
     }
 
     const body = rows.map((r) =>
@@ -743,7 +910,7 @@ async function handleUserLibrary(request, userId, restPath) {
     });
   }
 
-  if (pathOnly === "settings" || pathOnly.startsWith("settings/")) {
+  if (parsed.kind === "settings") {
     // Accept settings writes as no-ops that bump version so desktop sync proceeds.
     if (request.method === "POST" || request.method === "PUT" || request.method === "PATCH") {
       await readJson(request, 256_000).catch(() => ({}));
@@ -759,17 +926,22 @@ async function handleUserLibrary(request, userId, restPath) {
     }
   }
 
-  const objectType = parseObjectTypeFromPath(pathOnly);
-  if (!objectType) return json(404, { error: "Not found" });
+  if (parsed.kind !== "objects" || !parsed.objectType) {
+    return json(404, { error: "Not found" }, headers);
+  }
+  const objectType = parsed.objectType;
 
   if (request.method === "POST" || request.method === "PATCH") {
     const payload = await readJson(request, 2_000_000);
     const objects = Array.isArray(payload) ? payload : [payload];
     if (objects.length > SYNC_WRITE_BATCH_MAX) {
-      return json(413, {
-        error: "Batch too large",
-        limit: SYNC_WRITE_BATCH_MAX,
-      });
+      return new Response(
+        JSON.stringify({
+          error: "Batch too large",
+          limit: SYNC_WRITE_BATCH_MAX,
+        }),
+        { status: 413, headers: libraryHeaders(version) },
+      );
     }
     const existingCount = await countSyncedObjects(db, userId);
     if (existingCount >= SYNC_OBJECT_SOFT_CAP) {
@@ -782,11 +954,14 @@ async function handleUserLibrary(request, userId, restPath) {
       const known = new Set(already.map((r) => r.object_key));
       const novel = incomingKeys.filter((k) => !known.has(k)).length;
       if (existingCount + novel > SYNC_OBJECT_SOFT_CAP) {
-        return json(507, {
-          error: "Library storage limit reached",
-          limit: SYNC_OBJECT_SOFT_CAP,
-          count: existingCount,
-        });
+        return new Response(
+          JSON.stringify({
+            error: "Library storage limit reached",
+            limit: SYNC_OBJECT_SOFT_CAP,
+            count: existingCount,
+          }),
+          { status: 507, headers: libraryHeaders(version) },
+        );
       }
     }
     const { version: next, results } = await upsertSyncedObjects(
@@ -812,12 +987,14 @@ async function handleUserLibrary(request, userId, restPath) {
       "";
     const keys = keyParam
       ? keyParam.split(/,|\|\|/).map((k) => k.trim()).filter(Boolean)
-      : [];
+      : parsed.objectKey
+        ? [parsed.objectKey]
+        : [];
     const next = await softDeleteSyncedObjects(db, userId, objectType, keys);
     return new Response(null, { status: 204, headers: libraryHeaders(next) });
   }
 
-  return json(405, { error: "Method not allowed" });
+  return json(405, { error: "Method not allowed" }, headers);
 }
 
 /** Session-auth library browser for the web portal. */
