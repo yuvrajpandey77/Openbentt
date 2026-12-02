@@ -208,7 +208,7 @@ export function MarketingShell({
                   <span className="ov-footer__brand-name font-hand">Openbentt</span>
                 </Link>
                 <p className="ov-footer__tagline font-hand">
-                  Sync your library — <em>secured cloud metadata, files stay local</em>.
+                  Your research library, Sync, and local AI — <em>all in Openbentt</em>.
                 </p>
                 <p className="ov-footer__blurb">
                   Openbentt Desktop + portal. Issues:{" "}
@@ -255,7 +255,7 @@ export function MarketingShell({
                   trackDownloadClick({ assetId: "download_page", source: "footer", platform: "nav" })
                 }
               >
-                Download desktop
+                Download Openbentt
               </Link>
             </div>
           </div>

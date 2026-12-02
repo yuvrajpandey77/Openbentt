@@ -37,7 +37,7 @@ function HomeMissionCta() {
   const { requestDownload } = useDownloadSignup();
 
   const downloadHref = suggested?.href ?? "/download";
-  const downloadLabel = suggested?.label ?? "Download desktop";
+  const downloadLabel = suggested?.label ?? "Download Openbentt";
   const downloadIsExternal = Boolean(suggested?.href);
 
   return (

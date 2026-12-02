@@ -53,7 +53,7 @@ export function applyPageSeo({ title, description, path = "/", image, noindex = 
   ensureMeta("property", "og:description", description);
   ensureMeta("property", "og:url", url);
   ensureMeta("property", "og:image", ogImage);
-  ensureMeta("property", "og:image:alt", "Openbentt — write papers, run agents & local models");
+  ensureMeta("property", "og:image:alt", "Openbentt — your research library, Sync, and local AI");
 
   ensureMeta("name", "twitter:card", "summary_large_image");
   ensureMeta("name", "twitter:title", title);
@@ -63,9 +63,9 @@ export function applyPageSeo({ title, description, path = "/", image, noindex = 
 
 export const marketingSeo = {
   home: {
-    title: "Openbentt | write papers, run agents & local models",
+    title: "Openbentt | your research library, Sync, and local AI",
     description:
-      "Desktop-first, local-first AI research workspace. Notebook with live PDF, Paper Orchestra, agents, offline GGUF, optional Sync to Openbentt’s secured database, and a web portal — Windows, macOS, and Linux.",
+      "Collect and organize research on your desktop. Optional Sync stores library metadata in Openbentt’s secured cloud; files stay local. Chat with local models. Manage your account on the web portal.",
     path: "/",
   },
   download: {

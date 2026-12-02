@@ -77,19 +77,19 @@ export const appCardHero = productShots.notebook;
 
 export const launchHero = appCardHero;
 
-/** ChatGPT-overview–style hero copy */
+/** Overview hero — punchy like a research-assistant tagline, Openbentt product truth */
 export const hero = {
   brand: "Openbentt",
-  headlineBefore: "Now you can write papers, run agents & local models ",
-  headlineEmphasis: "in one desktop lab",
+  headlineBefore: "Your research library, Sync, and local AI — ",
+  headlineEmphasis: "all in Openbentt",
   headlineAfter: ".",
   /** Hand-style subhead under the Caveat hero title */
-  subhead: "Simple, local-first, yet ",
-  subheadEmphasis: "powerful.",
-  platforms: "Available for Windows, Linux, and macOS",
-  terminalLine: "> openbentt · notebook · paper · agents · gguf",
-  primaryCta: { label: "Download desktop", to: "/download" },
-  secondaryCta: { label: "All platforms", to: "/download" },
+  subhead: "Collect and organize on your machine. Optional Sync keeps metadata in a secured cloud — ",
+  subheadEmphasis: "files stay local.",
+  platforms: "Desktop for Linux · Portal on the web",
+  terminalLine: "> openbentt · library · sync · chat",
+  primaryCta: { label: "Download Openbentt", to: "/download" },
+  secondaryCta: { label: "Open portal", to: "/login" },
 };
 
 /** Long-form “Meet Openbentt” blocks — product-depth sections */
@@ -104,7 +104,7 @@ export type MeetFeature = {
 
 export const meetIntro = {
   title: "Meet Openbentt.",
-  lead: "Collect sources, write papers, run agents, and keep work local — with optional Sync and a web portal when you need them.",
+  lead: "A full research library on your desktop, optional Sync to Openbentt’s secured database, local AI chat, and a web portal for your account — without giving up control of your files.",
 } as const;
 
 export const meetFeatures: MeetFeature[] = [
@@ -161,9 +161,9 @@ export const meetFeatures: MeetFeature[] = [
 
 export const downloadStrip = {
   title: "Download Openbentt",
-  body: "Free and open source for Windows, Linux, and macOS. Optional email for release notes — you can always skip.",
-  primaryCta: { label: "Download desktop", to: "/download" },
-  secondaryCta: { label: "All platforms", to: "/download" },
+  body: "Free and open source. Desktop for Linux today; portal on the web. Optional email for release notes — you can always skip.",
+  primaryCta: { label: "Download Openbentt", to: "/download" },
+  secondaryCta: { label: "Open portal", to: "/login" },
 } as const;
 
 export const syncCallout = {
