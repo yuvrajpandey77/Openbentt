@@ -8,9 +8,11 @@ import {
   createUser,
   findUserByUsername,
   findUserById,
+  findUserByAccount,
   createWebSession,
   getWebSession,
   deleteWebSession,
+  deleteAllWebSessionsForUser,
   createApiKey,
   findApiKey,
   createLoginSession,
@@ -18,6 +20,11 @@ import {
   completeLoginSession,
   cancelLoginSession,
   getLibraryVersion,
+  createPasswordReset,
+  findValidPasswordReset,
+  markPasswordResetUsed,
+  invalidatePasswordResetsForUser,
+  updateUserPassword,
 } from "./portalDb";
 import {
   hashPassword,
@@ -30,11 +37,14 @@ import {
   parseCookies,
   sessionCookie,
   clearCookie,
+  sha256Base64Url,
 } from "./portalSecurity";
-import { signupSchema, loginSchema } from "./portalSchemas";
+import { signupSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema } from "./portalSchemas";
+import { sendPasswordResetEmail } from "./portalMail";
 
 const COOKIE = "ob_session";
 const SESSION_DAYS = 14;
+const RESET_TTL_MS = 60 * 60_000;
 
 function json(status, body, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
@@ -244,6 +254,118 @@ async function handleLogout(request) {
   );
 }
 
+/**
+ * Always returns a generic 200 so callers cannot probe account existence.
+ * Creates a single-use hashed token (TTL ~1h) when the account is found.
+ */
+async function handleForgotPassword(request) {
+  const ip = clientIp(request);
+  const rl = rateLimit(`forgot:${ip}`, { limit: 6, windowMs: 60_000 });
+  if (!rl.ok) return json(429, { ok: false, error: "rate_limited", retryAfter: rl.retryAfter });
+
+  const generic = json(200, {
+    ok: true,
+    message: "If an account matches, a password reset link was issued.",
+  });
+
+  const db = await requireDb();
+  const body = await readJson(request);
+  const parsed = forgotPasswordSchema.safeParse(body);
+  if (!parsed.success) return generic;
+
+  const account = (
+    parsed.data.account ||
+    parsed.data.email ||
+    parsed.data.username ||
+    ""
+  ).trim();
+  if (!account) return generic;
+
+  const user = await findUserByAccount(db, account);
+  if (!user) return generic;
+
+  await invalidatePasswordResetsForUser(db, user.id);
+  const rawToken = randomToken(32);
+  const tokenHash = await sha256Base64Url(rawToken);
+  const expiresAt = new Date(Date.now() + RESET_TTL_MS).toISOString();
+  await createPasswordReset(db, {
+    userId: user.id,
+    tokenHash,
+    expiresAt,
+    requestIp: ip,
+  });
+
+  const origin = publicOrigin(request);
+  const resetUrl = `${origin}/reset-password?token=${encodeURIComponent(rawToken)}`;
+  const mail = await sendPasswordResetEmail({
+    to: user.email || "",
+    resetUrl,
+    username: user.username,
+  });
+  if (!mail.sent) {
+    console.info("[portal] password reset pending delivery", {
+      userId: String(user.id),
+      username: user.username,
+      channel: mail.channel,
+      hasEmail: Boolean(user.email),
+    });
+  }
+
+  return generic;
+}
+
+async function handleResetPassword(request) {
+  const ip = clientIp(request);
+  const rl = rateLimit(`reset:${ip}`, { limit: 8, windowMs: 60_000 });
+  if (!rl.ok) return json(429, { ok: false, error: "rate_limited", retryAfter: rl.retryAfter });
+
+  const db = await requireDb();
+  const body = await readJson(request);
+  const parsed = resetPasswordSchema.safeParse(body);
+  if (!parsed.success) {
+    return json(400, { ok: false, error: "validation", issues: parsed.error.flatten() });
+  }
+
+  const { token, newPassword, desktopSession } = parsed.data;
+  const tokenHash = await sha256Base64Url(token);
+  const row = await findValidPasswordReset(db, tokenHash);
+  if (!row) return json(400, { ok: false, error: "invalid_or_expired_token" });
+
+  const passwordHash = await hashPassword(newPassword);
+  await updateUserPassword(db, { userId: row.user_id, passwordHash });
+  await markPasswordResetUsed(db, row.id);
+  await invalidatePasswordResetsForUser(db, row.user_id);
+  await deleteAllWebSessionsForUser(db, row.user_id);
+
+  const setCookie = await issueWebSession(request, db, row.user_id);
+  const desktop = await maybeCompleteDesktopSession(db, desktopSession || "", {
+    id: row.user_id,
+    username: row.username,
+  });
+  if (desktop?.error) {
+    return json(
+      400,
+      { ok: false, error: desktop.error },
+      { "Set-Cookie": setCookie }
+    );
+  }
+
+  return json(
+    200,
+    {
+      ok: true,
+      user: {
+        id: String(row.user_id),
+        username: row.username,
+        email: row.email,
+        displayName: row.display_name,
+      },
+      desktopLinked: Boolean(desktop?.ok),
+    },
+    { "Set-Cookie": setCookie }
+  );
+}
+
 async function handleMe(request) {
   const db = await requireDb();
   const user = await userFromRequest(request, db);
@@ -393,6 +515,12 @@ export async function handlePortalRequest(request, pathname) {
     if (pathname === "/api/auth/login" && request.method === "POST") return handleLogin(request);
     if (pathname === "/api/auth/logout" && request.method === "POST") return handleLogout(request);
     if (pathname === "/api/auth/me" && request.method === "GET") return handleMe(request);
+    if (pathname === "/api/auth/forgot-password" && request.method === "POST") {
+      return handleForgotPassword(request);
+    }
+    if (pathname === "/api/auth/reset-password" && request.method === "POST") {
+      return handleResetPassword(request);
+    }
 
     if (pathname === "/api/zotero/keys/sessions" && request.method === "POST") {
       return handleCreateKeySession(request);

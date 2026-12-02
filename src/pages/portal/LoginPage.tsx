@@ -160,6 +160,9 @@ export default function LoginPage() {
             maxLength={128}
           />
         </label>
+        <p className="ob-portal__hint">
+          <Link to="/forgot-password">Forgot password?</Link>
+        </p>
         {error ? (
           <p className="ob-portal__error" role="alert">
             {error}

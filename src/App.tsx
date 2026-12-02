@@ -40,6 +40,8 @@ const NewsPage = lazy(() => import("./pages/NewsPage"));
 const HomeLandingPage = lazy(() => import("./pages/HomeLandingPage"));
 const LoginPage = lazy(() => import("./pages/portal/LoginPage"));
 const SignupPage = lazy(() => import("./pages/portal/SignupPage"));
+const ForgotPasswordPage = lazy(() => import("./pages/portal/ForgotPasswordPage"));
+const ResetPasswordPage = lazy(() => import("./pages/portal/ResetPasswordPage"));
 const AccountPage = lazy(() => import("./pages/portal/AccountPage"));
 const SetupPage = lazy(() => import("./pages/SetupPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
@@ -149,6 +151,22 @@ const App = () => (
                       element={
                         <FeatureErrorBoundary feature="signup">
                           <SignupPage />
+                        </FeatureErrorBoundary>
+                      }
+                    />
+                    <Route
+                      path="/forgot-password"
+                      element={
+                        <FeatureErrorBoundary feature="forgot-password">
+                          <ForgotPasswordPage />
+                        </FeatureErrorBoundary>
+                      }
+                    />
+                    <Route
+                      path="/reset-password"
+                      element={
+                        <FeatureErrorBoundary feature="reset-password">
+                          <ResetPasswordPage />
                         </FeatureErrorBoundary>
                       }
                     />

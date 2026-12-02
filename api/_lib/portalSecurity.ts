@@ -94,6 +94,12 @@ export function randomToken(bytes = 32) {
   return bytesToBase64Url(randomBytes(bytes));
 }
 
+/** SHA-256 → base64url (store this; never persist the raw reset token). */
+export async function sha256Base64Url(value) {
+  const dig = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(value)));
+  return bytesToBase64Url(new Uint8Array(dig));
+}
+
 /** Desktop API keys look like Zotero keys (24+ chars alphanumeric). */
 export function randomApiKey() {
   return bytesToBase64Url(randomBytes(18)).replace(/[^a-zA-Z0-9]/g, "A").slice(0, 24);
@@ -129,7 +135,9 @@ export function clientIp(request) {
 }
 
 export function publicOrigin(request) {
-  const env = process.env.VITE_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
+  const env =
+    process.env.APP_ORIGIN?.trim().replace(/\/$/, "") ||
+    process.env.VITE_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
   if (env) return env;
   const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "127.0.0.1:8080";
   const proto = request.headers.get("x-forwarded-proto") || (host.includes("localhost") || host.startsWith("127.") ? "http" : "https");

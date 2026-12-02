@@ -1,6 +1,6 @@
 /**
  * Neon-backed Openbentt account + desktop sync login store.
- * Passwords are stored only as bcrypt hashes. Never log plaintext secrets.
+ * Passwords are stored only as PBKDF2 (or legacy bcrypt) hashes. Never log plaintext secrets.
  *
  * Prisma is intentionally not used: @neondatabase/serverless tagged templates
  * already parameterize every query (SQL-injection safe), and ensurePortalSchema
@@ -24,88 +24,110 @@ export function sqlClient(databaseUrl) {
  * multi-round-trip CREATE storms that time out Vercel Edge/Node functions.
  * @param {string} databaseUrl
  */
+async function ensurePasswordResetTable(sql) {
+  await sql`
+    CREATE TABLE IF NOT EXISTS portal_password_resets (
+      id BIGSERIAL PRIMARY KEY,
+      user_id BIGINT NOT NULL REFERENCES portal_users(id) ON DELETE CASCADE,
+      token_hash TEXT NOT NULL UNIQUE,
+      expires_at TIMESTAMPTZ NOT NULL,
+      used_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      request_ip TEXT
+    )
+  `;
+  await sql`CREATE INDEX IF NOT EXISTS portal_password_resets_user_idx ON portal_password_resets(user_id)`;
+  await sql`CREATE INDEX IF NOT EXISTS portal_password_resets_expires_idx ON portal_password_resets(expires_at)`;
+}
+
 export async function ensurePortalSchema(databaseUrl) {
   if (!schemaEnsurePromise) {
     schemaEnsurePromise = (async () => {
       const sql = neon(databaseUrl);
+      let usersReady = false;
       try {
         await sql`SELECT 1 FROM portal_users LIMIT 1`;
-        return;
+        usersReady = true;
       } catch {
         /* tables missing — create below */
       }
 
-      await sql`
-        CREATE TABLE IF NOT EXISTS portal_users (
-          id BIGSERIAL PRIMARY KEY,
-          username TEXT NOT NULL UNIQUE,
-          email TEXT,
-          password_hash TEXT NOT NULL,
-          display_name TEXT,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-        )
-      `;
+      if (!usersReady) {
+        await sql`
+          CREATE TABLE IF NOT EXISTS portal_users (
+            id BIGSERIAL PRIMARY KEY,
+            username TEXT NOT NULL UNIQUE,
+            email TEXT,
+            password_hash TEXT NOT NULL,
+            display_name TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+          )
+        `;
 
-      await sql`
-        CREATE TABLE IF NOT EXISTS portal_sessions (
-          id TEXT PRIMARY KEY,
-          user_id BIGINT NOT NULL REFERENCES portal_users(id) ON DELETE CASCADE,
-          expires_at TIMESTAMPTZ NOT NULL,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-          user_agent TEXT,
-          ip TEXT
-        )
-      `;
+        await sql`
+          CREATE TABLE IF NOT EXISTS portal_sessions (
+            id TEXT PRIMARY KEY,
+            user_id BIGINT NOT NULL REFERENCES portal_users(id) ON DELETE CASCADE,
+            expires_at TIMESTAMPTZ NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            user_agent TEXT,
+            ip TEXT
+          )
+        `;
 
-      await sql`
-        CREATE TABLE IF NOT EXISTS portal_api_keys (
-          key TEXT PRIMARY KEY,
-          user_id BIGINT NOT NULL REFERENCES portal_users(id) ON DELETE CASCADE,
-          name TEXT NOT NULL DEFAULT 'Openbentt Desktop',
-          access TEXT NOT NULL DEFAULT 'user',
-          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-          last_used_at TIMESTAMPTZ
-        )
-      `;
+        await sql`
+          CREATE TABLE IF NOT EXISTS portal_api_keys (
+            key TEXT PRIMARY KEY,
+            user_id BIGINT NOT NULL REFERENCES portal_users(id) ON DELETE CASCADE,
+            name TEXT NOT NULL DEFAULT 'Openbentt Desktop',
+            access TEXT NOT NULL DEFAULT 'user',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            last_used_at TIMESTAMPTZ
+          )
+        `;
 
-      await sql`
-        CREATE TABLE IF NOT EXISTS portal_login_sessions (
-          token TEXT PRIMARY KEY,
-          user_id BIGINT REFERENCES portal_users(id) ON DELETE SET NULL,
-          status TEXT NOT NULL DEFAULT 'pending',
-          api_key TEXT,
-          username TEXT,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-          expires_at TIMESTAMPTZ NOT NULL,
-          completed_at TIMESTAMPTZ
-        )
-      `;
+        await sql`
+          CREATE TABLE IF NOT EXISTS portal_login_sessions (
+            token TEXT PRIMARY KEY,
+            user_id BIGINT REFERENCES portal_users(id) ON DELETE SET NULL,
+            status TEXT NOT NULL DEFAULT 'pending',
+            api_key TEXT,
+            username TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            expires_at TIMESTAMPTZ NOT NULL,
+            completed_at TIMESTAMPTZ
+          )
+        `;
 
-      await sql`
-        CREATE TABLE IF NOT EXISTS portal_library_versions (
-          user_id BIGINT PRIMARY KEY REFERENCES portal_users(id) ON DELETE CASCADE,
-          version INTEGER NOT NULL DEFAULT 0,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-        )
-      `;
+        await sql`
+          CREATE TABLE IF NOT EXISTS portal_library_versions (
+            user_id BIGINT PRIMARY KEY REFERENCES portal_users(id) ON DELETE CASCADE,
+            version INTEGER NOT NULL DEFAULT 0,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+          )
+        `;
 
-      await sql`
-        CREATE TABLE IF NOT EXISTS portal_synced_objects (
-          user_id BIGINT NOT NULL REFERENCES portal_users(id) ON DELETE CASCADE,
-          object_type TEXT NOT NULL,
-          object_key TEXT NOT NULL,
-          version INTEGER NOT NULL,
-          data JSONB NOT NULL,
-          deleted BOOLEAN NOT NULL DEFAULT false,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-          PRIMARY KEY (user_id, object_type, object_key)
-        )
-      `;
+        await sql`
+          CREATE TABLE IF NOT EXISTS portal_synced_objects (
+            user_id BIGINT NOT NULL REFERENCES portal_users(id) ON DELETE CASCADE,
+            object_type TEXT NOT NULL,
+            object_key TEXT NOT NULL,
+            version INTEGER NOT NULL,
+            data JSONB NOT NULL,
+            deleted BOOLEAN NOT NULL DEFAULT false,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            PRIMARY KEY (user_id, object_type, object_key)
+          )
+        `;
 
-      await sql`CREATE INDEX IF NOT EXISTS portal_sessions_user_idx ON portal_sessions(user_id)`;
-      await sql`CREATE INDEX IF NOT EXISTS portal_api_keys_user_idx ON portal_api_keys(user_id)`;
-      await sql`CREATE INDEX IF NOT EXISTS portal_synced_objects_ver_idx ON portal_synced_objects(user_id, object_type, version)`;
+        await sql`CREATE INDEX IF NOT EXISTS portal_sessions_user_idx ON portal_sessions(user_id)`;
+        await sql`CREATE INDEX IF NOT EXISTS portal_api_keys_user_idx ON portal_api_keys(user_id)`;
+        await sql`CREATE INDEX IF NOT EXISTS portal_synced_objects_ver_idx ON portal_synced_objects(user_id, object_type, version)`;
+      }
+
+      // Additive tables must still be created when the core schema already exists.
+      await ensurePasswordResetTable(sql);
     })().catch((err) => {
       schemaEnsurePromise = null;
       throw err;
@@ -148,6 +170,32 @@ export async function findUserByUsername(databaseUrl, username) {
   return rows[0] ?? null;
 }
 
+/** @param {string} databaseUrl @param {string} email */
+export async function findUserByEmail(databaseUrl, email) {
+  const sql = neon(databaseUrl);
+  const normalized = String(email || "").trim().toLowerCase();
+  if (!normalized) return null;
+  const rows = await sql`
+    SELECT id, username, email, password_hash, display_name, created_at
+    FROM portal_users
+    WHERE email IS NOT NULL AND lower(email) = ${normalized}
+    LIMIT 1
+  `;
+  return rows[0] ?? null;
+}
+
+/**
+ * Lookup by username or email (forgot-password).
+ * @param {string} databaseUrl
+ * @param {string} account
+ */
+export async function findUserByAccount(databaseUrl, account) {
+  const value = String(account || "").trim();
+  if (!value) return null;
+  if (value.includes("@")) return findUserByEmail(databaseUrl, value);
+  return findUserByUsername(databaseUrl, value);
+}
+
 /** @param {string} databaseUrl @param {number|string} id */
 export async function findUserById(databaseUrl, id) {
   const sql = neon(databaseUrl);
@@ -158,6 +206,67 @@ export async function findUserById(databaseUrl, id) {
     LIMIT 1
   `;
   return rows[0] ?? null;
+}
+
+/** @param {string} databaseUrl */
+export async function updateUserPassword(databaseUrl, { userId, passwordHash }) {
+  const sql = neon(databaseUrl);
+  await sql`
+    UPDATE portal_users
+    SET password_hash = ${passwordHash}, updated_at = now()
+    WHERE id = ${userId}
+  `;
+}
+
+/** @param {string} databaseUrl @param {number|string} userId */
+export async function deleteAllWebSessionsForUser(databaseUrl, userId) {
+  const sql = neon(databaseUrl);
+  await sql`DELETE FROM portal_sessions WHERE user_id = ${userId}`;
+}
+
+/** Invalidate outstanding unused reset tokens for a user. */
+export async function invalidatePasswordResetsForUser(databaseUrl, userId) {
+  const sql = neon(databaseUrl);
+  await sql`
+    UPDATE portal_password_resets
+    SET used_at = now()
+    WHERE user_id = ${userId} AND used_at IS NULL
+  `;
+}
+
+/** @param {string} databaseUrl */
+export async function createPasswordReset(databaseUrl, { userId, tokenHash, expiresAt, requestIp }) {
+  const sql = neon(databaseUrl);
+  await sql`
+    INSERT INTO portal_password_resets (user_id, token_hash, expires_at, request_ip)
+    VALUES (${userId}, ${tokenHash}, ${expiresAt}::timestamptz, ${requestIp || null})
+  `;
+}
+
+/** @param {string} databaseUrl @param {string} tokenHash */
+export async function findValidPasswordReset(databaseUrl, tokenHash) {
+  const sql = neon(databaseUrl);
+  const rows = await sql`
+    SELECT r.id, r.user_id, r.token_hash, r.expires_at, r.used_at,
+           u.username, u.email, u.display_name
+    FROM portal_password_resets r
+    JOIN portal_users u ON u.id = r.user_id
+    WHERE r.token_hash = ${tokenHash}
+      AND r.used_at IS NULL
+      AND r.expires_at > now()
+    LIMIT 1
+  `;
+  return rows[0] ?? null;
+}
+
+/** @param {string} databaseUrl @param {number|string} id */
+export async function markPasswordResetUsed(databaseUrl, id) {
+  const sql = neon(databaseUrl);
+  await sql`
+    UPDATE portal_password_resets
+    SET used_at = now()
+    WHERE id = ${id}
+  `;
 }
 
 /** @param {string} databaseUrl */
