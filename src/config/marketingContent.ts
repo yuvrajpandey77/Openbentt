@@ -83,11 +83,10 @@ export const launchHero = appCardHero;
  */
 export const hero = {
   brand: "Openbentt",
-  headlineBefore: "Your personal ",
-  headlineEmphasis: "research workspace",
+  headlineBefore: "",
+  headlineEmphasis: "Research that stays yours",
   headlineAfter: ".",
-  /** One support line — keep short; details live in Meet sections below */
-  subhead: "Library, Sync, and local AI — files stay yours.",
+  subhead: "",
   subheadEmphasis: "",
   platforms: "Linux desktop · Web portal",
   terminalLine: "> openbentt · library · sync · chat",

@@ -53,7 +53,7 @@ export function applyPageSeo({ title, description, path = "/", image, noindex = 
   ensureMeta("property", "og:description", description);
   ensureMeta("property", "og:url", url);
   ensureMeta("property", "og:image", ogImage);
-  ensureMeta("property", "og:image:alt", "Openbentt — your personal research workspace");
+  ensureMeta("property", "og:image:alt", "Openbentt — Research that stays yours");
 
   ensureMeta("name", "twitter:card", "summary_large_image");
   ensureMeta("name", "twitter:title", title);
@@ -63,9 +63,9 @@ export function applyPageSeo({ title, description, path = "/", image, noindex = 
 
 export const marketingSeo = {
   home: {
-    title: "Openbentt | your personal research workspace",
+    title: "Openbentt | Research that stays yours",
     description:
-      "Library, Sync, and local AI — files stay yours. Openbentt Desktop for Linux and a web portal for your account.",
+      "Openbentt Desktop for Linux and a web portal for your account. Library, Sync, and local AI — files stay yours.",
     path: "/",
   },
   download: {
