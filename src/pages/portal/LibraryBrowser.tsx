@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 
 export type LibraryCollection = {
   key: string;
@@ -39,6 +40,19 @@ function creatorsLabel(creators: string[]) {
   if (!creators.length) return "—";
   if (creators.length <= 2) return creators.join(", ");
   return `${creators[0]} et al.`;
+}
+
+function collectionDepth(
+  collection: LibraryCollection,
+  byKey: Map<string, LibraryCollection>,
+  seen = new Set<string>(),
+): number {
+  if (!collection.parentCollection || typeof collection.parentCollection !== "string") return 0;
+  if (seen.has(collection.key)) return 0;
+  seen.add(collection.key);
+  const parent = byKey.get(collection.parentCollection);
+  if (!parent) return 0;
+  return 1 + collectionDepth(parent, byKey, seen);
 }
 
 export function LibraryBrowser({ onOpenSync }: Props) {
@@ -85,6 +99,40 @@ export function LibraryBrowser({ onOpenSync }: Props) {
     return library.items.filter((item) => !item.parentItem);
   }, [library]);
 
+  const collectionsByKey = useMemo(() => {
+    const map = new Map<string, LibraryCollection>();
+    for (const c of library?.collections || []) map.set(c.key, c);
+    return map;
+  }, [library]);
+
+  const nameCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const c of library?.collections || []) {
+      const name = c.name.trim() || "Untitled collection";
+      counts.set(name, (counts.get(name) || 0) + 1);
+    }
+    return counts;
+  }, [library]);
+
+  const orderedCollections = useMemo(() => {
+    const list = [...(library?.collections || [])];
+    list.sort((a, b) => {
+      const depthA = collectionDepth(a, collectionsByKey);
+      const depthB = collectionDepth(b, collectionsByKey);
+      if (depthA !== depthB) return depthA - depthB;
+      return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+    });
+    return list;
+  }, [library, collectionsByKey]);
+
+  const collectionLabel = (c: LibraryCollection) => {
+    const name = c.name.trim() || "Untitled collection";
+    if ((nameCounts.get(name) || 0) > 1) {
+      return `${name} (${c.key.slice(0, 4).toUpperCase()})`;
+    }
+    return name;
+  };
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return topLevelItems.filter((item) => {
@@ -112,30 +160,65 @@ export function LibraryBrowser({ onOpenSync }: Props) {
     [library, selectedKey],
   );
 
+  const selectedCollectionName =
+    collectionKey === "all"
+      ? "All items"
+      : collectionsByKey.get(collectionKey)
+        ? collectionLabel(collectionsByKey.get(collectionKey)!)
+        : "Collection";
+
   if (loading) {
-    return <p className="ob-portal__hint">Loading library…</p>;
+    return (
+      <section className="ob-portal__library ob-portal__library--loading" aria-busy="true">
+        <p className="ob-portal__hint">Loading library…</p>
+      </section>
+    );
   }
 
   if (error) {
-    return <p className="ob-portal__error">{error}</p>;
+    return (
+      <section className="ob-portal__pane" aria-labelledby="library-heading">
+        <h2 id="library-heading">Library</h2>
+        <p className="ob-portal__error">{error}</p>
+        <div className="ob-portal__actions">
+          <Link to="/login" className="ob-portal__btn-primary">
+            Sign in
+          </Link>
+        </div>
+      </section>
+    );
   }
 
   const empty = !library || (library.collections.length === 0 && topLevelItems.length === 0);
 
   if (empty) {
     return (
-      <section className="ob-portal__pane" aria-labelledby="library-heading">
-        <h2 id="library-heading">Library</h2>
+      <section className="ob-portal__library-empty" aria-labelledby="library-heading">
+        <h2 id="library-heading">Your web library</h2>
         <p className="ob-portal__pane-body">
-          No synced items yet. Use Backup + Migrate (or a normal Sync) from Openbentt desktop to
-          upload your library, then refresh this page.
+          No synced items yet. Sync from Openbentt desktop to upload library metadata to your
+          secured Openbentt account, then refresh this page.
+        </p>
+        <ul className="ob-portal__library-empty-steps">
+          <li>Open Openbentt desktop → Sync / Account and sign in.</li>
+          <li>If prompted about a previous account, choose Backup + Migrate.</li>
+          <li>Run Sync, then return here to browse titles, creators, and collections.</li>
+        </ul>
+        <p className="ob-portal__hint">
+          Attachment files stay on your computer — the web library shows metadata only.
         </p>
         <div className="ob-portal__actions">
           {onOpenSync ? (
-            <button type="button" className="ob-portal__btn-secondary" onClick={onOpenSync}>
+            <button type="button" className="ob-portal__btn-primary" onClick={onOpenSync}>
               View sync status
             </button>
           ) : null}
+          <Link to="/download" className="ob-portal__btn-secondary">
+            Download desktop
+          </Link>
+          <Link to="/support/sync" className="ob-portal__btn-secondary">
+            Sync help
+          </Link>
         </div>
       </section>
     );
@@ -144,49 +227,106 @@ export function LibraryBrowser({ onOpenSync }: Props) {
   return (
     <section className="ob-portal__library" aria-labelledby="library-heading">
       <div className="ob-portal__library-toolbar">
-        <h2 id="library-heading">Library</h2>
-        <p className="ob-portal__library-meta">
-          Version {library!.version} · {topLevelItems.length} items · {library!.collections.length}{" "}
-          collections
-        </p>
+        <div className="ob-portal__library-toolbar-text">
+          <h2 id="library-heading">Library</h2>
+          <p className="ob-portal__library-meta">
+            Sync version {library!.version}
+            <span aria-hidden="true"> · </span>
+            {topLevelItems.length.toLocaleString()} items
+            <span aria-hidden="true"> · </span>
+            {library!.collections.length.toLocaleString()} collections
+          </p>
+        </div>
+        <div className="ob-portal__library-toolbar-actions">
+          {onOpenSync ? (
+            <button type="button" className="ob-portal__btn-secondary" onClick={onOpenSync}>
+              Sync status
+            </button>
+          ) : null}
+          <Link to="/download" className="ob-portal__btn-secondary">
+            Download desktop
+          </Link>
+        </div>
       </div>
+
+      <p className="ob-portal__library-banner">
+        Metadata from Openbentt Sync. PDFs and attachments open in the desktop app.
+      </p>
 
       <div className="ob-portal__library-layout">
         <aside className="ob-portal__library-side" aria-label="Collections">
+          <p className="ob-portal__library-pane-label">Collections</p>
           <button
             type="button"
             className={collectionKey === "all" ? "is-active" : undefined}
-            onClick={() => setCollectionKey("all")}
+            onClick={() => {
+              setCollectionKey("all");
+              setSelectedKey(null);
+            }}
           >
-            All items
+            <span>All items</span>
+            <span className="ob-portal__library-count">{topLevelItems.length}</span>
           </button>
-          {library!.collections.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              className={collectionKey === c.key ? "is-active" : undefined}
-              onClick={() => setCollectionKey(c.key)}
-            >
-              {c.name}
-            </button>
-          ))}
+          {orderedCollections.map((c) => {
+            const depth = collectionDepth(c, collectionsByKey);
+            const count = topLevelItems.filter((item) => item.collections.includes(c.key)).length;
+            return (
+              <button
+                key={c.key}
+                type="button"
+                className={collectionKey === c.key ? "is-active" : undefined}
+                style={{ paddingLeft: `${0.55 + depth * 0.7}rem` }}
+                title={
+                  (nameCounts.get(c.name.trim() || "Untitled collection") || 0) > 1
+                    ? `${c.name} · key ${c.key}`
+                    : c.name
+                }
+                onClick={() => {
+                  setCollectionKey(c.key);
+                  setSelectedKey(null);
+                }}
+              >
+                <span>{collectionLabel(c)}</span>
+                <span className="ob-portal__library-count">{count}</span>
+              </button>
+            );
+          })}
         </aside>
 
         <div className="ob-portal__library-main">
-          <label className="ob-portal__library-search">
-            <span className="sr-only">Search library</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search title, creator, year…"
-              autoComplete="off"
-            />
-          </label>
+          <div className="ob-portal__library-main-head">
+            <p className="ob-portal__library-pane-label">{selectedCollectionName}</p>
+            <label className="ob-portal__library-search">
+              <span className="sr-only">Search library</span>
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search library…"
+                autoComplete="off"
+              />
+            </label>
+          </div>
 
           <div className="ob-portal__library-list" role="list">
             {filtered.length === 0 ? (
-              <p className="ob-portal__hint">No matching items.</p>
+              <div className="ob-portal__library-empty-inline">
+                <p className="ob-portal__library-empty-title">No matching items</p>
+                <p className="ob-portal__hint">
+                  {query.trim()
+                    ? "Try a different title, creator, year, or tag."
+                    : "This collection has no top-level items yet. Sync from desktop or pick All items."}
+                </p>
+                {query.trim() ? (
+                  <button
+                    type="button"
+                    className="ob-portal__btn-secondary"
+                    onClick={() => setQuery("")}
+                  >
+                    Clear search
+                  </button>
+                ) : null}
+              </div>
             ) : (
               filtered.map((item) => (
                 <button
@@ -210,9 +350,14 @@ export function LibraryBrowser({ onOpenSync }: Props) {
               ))
             )}
           </div>
+          <p className="ob-portal__library-list-foot">
+            {filtered.length.toLocaleString()} shown
+            {query.trim() ? " (filtered)" : ""}
+          </p>
         </div>
 
         <aside className="ob-portal__library-detail" aria-label="Item detail">
+          <p className="ob-portal__library-pane-label">Info</p>
           {selected ? (
             <>
               <h3>{selected.title}</h3>
@@ -257,18 +402,27 @@ export function LibraryBrowser({ onOpenSync }: Props) {
                     <dd>{selected.tags.join(", ")}</dd>
                   </div>
                 ) : null}
+                <div>
+                  <dt>Key</dt>
+                  <dd className="ob-portal__mono">{selected.key}</dd>
+                </div>
               </dl>
               {selected.abstractNote ? (
                 <p className="ob-portal__library-abstract">{selected.abstractNote}</p>
               ) : null}
               <p className="ob-portal__hint">
                 {selected.hasAttachmentMeta
-                  ? "Attachment metadata is synced; file download is not available on the web MVP."
+                  ? "Attachment metadata is synced; file download is not available on the web."
                   : "Metadata only — open the desktop app for PDFs and notes."}
               </p>
             </>
           ) : (
-            <p className="ob-portal__hint">Select an item to view metadata.</p>
+            <div className="ob-portal__library-empty-inline">
+              <p className="ob-portal__library-empty-title">Select an item</p>
+              <p className="ob-portal__hint">
+                Choose a title from the list to view creators, dates, tags, and other metadata.
+              </p>
+            </div>
           )}
         </aside>
       </div>

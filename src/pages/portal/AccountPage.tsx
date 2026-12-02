@@ -211,7 +211,13 @@ export default function AccountPage() {
   }
 
   return (
-    <PortalShell title={titles[panel]} dashboard activePanel={panel} onPanelChange={selectPanel}>
+    <PortalShell
+      title={titles[panel]}
+      dashboard
+      wideContent={panel === "library"}
+      activePanel={panel}
+      onPanelChange={selectPanel}
+    >
       {desktopOk && panel === "account" ? (
         <p className="ob-portal__success" role="status">
           Desktop linked. Return to Openbentt — your account key is ready.

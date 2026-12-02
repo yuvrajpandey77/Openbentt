@@ -31,6 +31,7 @@ import {
   softDeleteSyncedObjects,
   listDeletedSyncedObjects,
   getLibraryBrowserPayload,
+  countSyncedObjects,
   createPasswordReset,
   findValidPasswordReset,
   markPasswordResetUsed,
@@ -63,6 +64,28 @@ import { sendPasswordResetEmail } from "./portalMail";
 const COOKIE = "ob_session";
 const SESSION_DAYS = 14;
 const RESET_TTL_MS = 60 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
+
+/** Soft cap on active synced objects per user (metadata only; prevents unbounded growth). */
+const SYNC_OBJECT_SOFT_CAP = 50_000;
+/** Max objects accepted in a single sync write body. */
+const SYNC_WRITE_BATCH_MAX = 100;
+
+/**
+ * Web auth / portal rate limits (per-IP unless noted).
+ * Desktop Sync shares /api/zotero/* — keep those generous enough for legitimate sync.
+ */
+function portalRateLimited(rl) {
+  return json(429, { ok: false, error: "rate_limited", retryAfter: rl.retryAfter });
+}
+
+function syncRateLimited(rl) {
+  return json(429, { error: "Rate limit exceeded", retryAfter: rl.retryAfter });
+}
+
+function takeLimit(key, limit, windowMs) {
+  return rateLimit(key, { limit, windowMs });
+}
 
 function json(status, body, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
@@ -174,8 +197,10 @@ async function maybeCompleteDesktopSession(db, desktopSession, user) {
 
 async function handleSignup(request) {
   const ip = clientIp(request);
-  const rl = rateLimit(`signup:${ip}`, { limit: 8, windowMs: 60_000 });
-  if (!rl.ok) return json(429, { ok: false, error: "rate_limited", retryAfter: rl.retryAfter });
+  const rlMin = takeLimit(`signup:${ip}`, 5, 60_000);
+  if (!rlMin.ok) return portalRateLimited(rlMin);
+  const rlDay = takeLimit(`signup-day:${ip}`, 20, DAY_MS);
+  if (!rlDay.ok) return portalRateLimited(rlDay);
 
   const db = await requireDb();
   const body = await readJson(request);
@@ -217,8 +242,10 @@ async function handleSignup(request) {
 
 async function handleLogin(request) {
   const ip = clientIp(request);
-  const rl = rateLimit(`login:${ip}`, { limit: 12, windowMs: 60_000 });
-  if (!rl.ok) return json(429, { ok: false, error: "rate_limited", retryAfter: rl.retryAfter });
+  const rlMin = takeLimit(`login:${ip}`, 10, 60_000);
+  if (!rlMin.ok) return portalRateLimited(rlMin);
+  const rlDay = takeLimit(`login-day:${ip}`, 120, DAY_MS);
+  if (!rlDay.ok) return portalRateLimited(rlDay);
 
   const db = await requireDb();
   const body = await readJson(request);
@@ -278,8 +305,10 @@ async function handleLogout(request) {
  */
 async function handleForgotPassword(request) {
   const ip = clientIp(request);
-  const rl = rateLimit(`forgot:${ip}`, { limit: 6, windowMs: 60_000 });
-  if (!rl.ok) return json(429, { ok: false, error: "rate_limited", retryAfter: rl.retryAfter });
+  const rlMin = takeLimit(`forgot:${ip}`, 4, 60_000);
+  if (!rlMin.ok) return portalRateLimited(rlMin);
+  const rlDay = takeLimit(`forgot-day:${ip}`, 15, DAY_MS);
+  if (!rlDay.ok) return portalRateLimited(rlDay);
 
   const generic = json(200, {
     ok: true,
@@ -334,8 +363,10 @@ async function handleForgotPassword(request) {
 
 async function handleResetPassword(request) {
   const ip = clientIp(request);
-  const rl = rateLimit(`reset:${ip}`, { limit: 8, windowMs: 60_000 });
-  if (!rl.ok) return json(429, { ok: false, error: "rate_limited", retryAfter: rl.retryAfter });
+  const rlMin = takeLimit(`reset:${ip}`, 6, 60_000);
+  if (!rlMin.ok) return portalRateLimited(rlMin);
+  const rlDay = takeLimit(`reset-day:${ip}`, 30, DAY_MS);
+  if (!rlDay.ok) return portalRateLimited(rlDay);
 
   const db = await requireDb();
   const body = await readJson(request);
@@ -385,6 +416,9 @@ async function handleResetPassword(request) {
 }
 
 async function handleMe(request) {
+  const ip = clientIp(request);
+  const rl = takeLimit(`me:${ip}`, 60, 60_000);
+  if (!rl.ok) return portalRateLimited(rl);
   const db = await requireDb();
   const user = await userFromRequest(request, db);
   if (!user) return json(401, { ok: false, error: "unauthorized" });
@@ -428,6 +462,9 @@ async function handleLogoutAll(request) {
   const db = await requireDb();
   const user = await userFromRequest(request, db);
   if (!user) return json(401, { ok: false, error: "unauthorized" });
+  const ip = clientIp(request);
+  const rl = takeLimit(`logoutall:${ip}:${user.id}`, 10, 60 * 60_000);
+  if (!rl.ok) return portalRateLimited(rl);
   await deleteAllWebSessionsForUser(db, user.id);
   await deleteApiKeysForUser(db, user.id);
   return json(
@@ -441,6 +478,9 @@ async function handleClearLibrary(request) {
   const db = await requireDb();
   const user = await userFromRequest(request, db);
   if (!user) return json(401, { ok: false, error: "unauthorized" });
+  const ip = clientIp(request);
+  const rl = takeLimit(`libclear:${ip}:${user.id}`, 5, 60 * 60_000);
+  if (!rl.ok) return portalRateLimited(rl);
   await clearSyncedLibraryForUser(db, user.id);
   return json(200, { ok: true });
 }
@@ -472,8 +512,10 @@ async function handleDeleteAccount(request) {
 /** POST /api/zotero/keys/sessions — desktop starts login */
 async function handleCreateKeySession(request) {
   const ip = clientIp(request);
-  const rl = rateLimit(`keysessions:${ip}`, { limit: 30, windowMs: 60_000 });
-  if (!rl.ok) return json(429, { error: "Rate limit exceeded" });
+  const rlMin = takeLimit(`keysessions:${ip}`, 20, 60_000);
+  if (!rlMin.ok) return syncRateLimited(rlMin);
+  const rlDay = takeLimit(`keysessions-day:${ip}`, 200, DAY_MS);
+  if (!rlDay.ok) return syncRateLimited(rlDay);
 
   const db = await requireDb();
   const token = randomToken(24);
@@ -487,7 +529,10 @@ async function handleCreateKeySession(request) {
 }
 
 /** GET /api/zotero/keys/sessions/:token */
-async function handleCheckKeySession(_request, token) {
+async function handleCheckKeySession(request, token) {
+  const ip = clientIp(request);
+  const rl = takeLimit(`keypoll:${ip}`, 180, 60_000);
+  if (!rl.ok) return syncRateLimited(rl);
   const db = await requireDb();
   const row = await getLoginSession(db, token);
   if (!row) return json(404, { error: "Not found" });
@@ -520,6 +565,9 @@ function apiKeyFromRequest(request) {
 }
 
 async function handleGetKey(request) {
+  const ip = clientIp(request);
+  const rl = takeLimit(`apikey:${ip}`, 60, 60_000);
+  if (!rl.ok) return syncRateLimited(rl);
   const db = await requireDb();
   const key = apiKeyFromRequest(request);
   if (!key) return json(403, { error: "Forbidden" });
@@ -594,6 +642,17 @@ async function authorizeLibraryUser(request, userId) {
 
 /** Zotero-compatible user library sync surface (read + write). */
 async function handleUserLibrary(request, userId, restPath) {
+  const ip = clientIp(request);
+  const isWrite = ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
+  const rlUser = takeLimit(
+    `syncul:${isWrite ? "w" : "r"}:${userId}`,
+    isWrite ? 120 : 300,
+    60_000,
+  );
+  if (!rlUser.ok) return syncRateLimited(rlUser);
+  const rlIp = takeLimit(`syncip:${isWrite ? "w" : "r"}:${ip}`, isWrite ? 240 : 600, 60_000);
+  if (!rlIp.ok) return syncRateLimited(rlIp);
+
   const auth = await authorizeLibraryUser(request, userId);
   if (auth.error) return auth.error;
   const { db, row } = auth;
@@ -706,6 +765,30 @@ async function handleUserLibrary(request, userId, restPath) {
   if (request.method === "POST" || request.method === "PATCH") {
     const payload = await readJson(request, 2_000_000);
     const objects = Array.isArray(payload) ? payload : [payload];
+    if (objects.length > SYNC_WRITE_BATCH_MAX) {
+      return json(413, {
+        error: "Batch too large",
+        limit: SYNC_WRITE_BATCH_MAX,
+      });
+    }
+    const existingCount = await countSyncedObjects(db, userId);
+    if (existingCount >= SYNC_OBJECT_SOFT_CAP) {
+      const incomingKeys = objects
+        .map((o) => String(o?.key || "").trim())
+        .filter((k) => /^[A-Z0-9]{8}$/i.test(k));
+      const already = incomingKeys.length
+        ? await listSyncedObjects(db, userId, objectType, { keys: incomingKeys })
+        : [];
+      const known = new Set(already.map((r) => r.object_key));
+      const novel = incomingKeys.filter((k) => !known.has(k)).length;
+      if (existingCount + novel > SYNC_OBJECT_SOFT_CAP) {
+        return json(507, {
+          error: "Library storage limit reached",
+          limit: SYNC_OBJECT_SOFT_CAP,
+          count: existingCount,
+        });
+      }
+    }
     const { version: next, results } = await upsertSyncedObjects(
       db,
       userId,
@@ -739,9 +822,12 @@ async function handleUserLibrary(request, userId, restPath) {
 
 /** Session-auth library browser for the web portal. */
 async function handleAuthLibrary(request) {
+  const ip = clientIp(request);
   const db = await requireDb();
   const user = await userFromRequest(request, db);
   if (!user) return json(401, { ok: false, error: "unauthorized" });
+  const rl = takeLimit(`weblib:${ip}:${user.id}`, 60, 60_000);
+  if (!rl.ok) return portalRateLimited(rl);
   const payload = await getLibraryBrowserPayload(db, user.id);
   return json(200, { ok: true, library: payload });
 }

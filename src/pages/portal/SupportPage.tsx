@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { PortalShell } from "./PortalShell";
 import { applyPageSeo } from "@/lib/seo/pageSeo";
+import { CONTACT_PAGE_URL, SUPPORT_EMAIL } from "@/lib/feedback";
 
 type Topic = {
   title: string;
@@ -9,6 +10,8 @@ type Topic = {
   steps: string[];
   related?: { label: string; to: string }[];
 };
+
+const SUPPORT_MAILTO = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Openbentt Sync support")}`;
 
 const TOPICS: Record<string, Topic> = {
   "": {
@@ -40,25 +43,29 @@ const TOPICS: Record<string, Topic> = {
     ],
     related: [
       { label: "Connection errors", to: "/support/kb/connection_error" },
+      { label: "SSL certificate errors", to: "/support/kb/ssl_certificate_error" },
       { label: "Account settings", to: "/account#sync" },
+      { label: "Download desktop", to: "/download" },
       { label: "All help topics", to: "/support" },
     ],
   },
   connection_error: {
     title: "Connection error",
     summary:
-      "Openbentt could not reach the Openbentt Sync servers. This is an Openbentt network issue — not a Zotero.org problem.",
+      "Openbentt could not reach the Openbentt Sync servers at openbentt.cogerphere.com. This is an Openbentt network or connectivity issue on your side of the connection.",
     steps: [
-      "Confirm this computer is online (browser, other apps).",
+      "Confirm this computer is online (browser or other apps can reach the internet).",
       "Check firewalls, VPN, or proxy settings that might block https://openbentt.cogerphere.com.",
       "If you use a corporate SSL-inspecting proxy, trust the intermediate certificate or temporarily disable inspection for Openbentt.",
-      "Sign out and sign back in under Preferences → Sync with your Openbentt account.",
-      "Retry sync. If it still fails, note the exact error text and open a GitHub issue with your Openbentt version.",
+      "Sign out and sign back in under Preferences → Sync with your Openbentt account, then retry Sync.",
+      `If it still fails, note the exact error text and contact ${SUPPORT_EMAIL} (include your Openbentt version), or use Account → Sync & data on the portal.`,
     ],
     related: [
       { label: "SSL certificate errors", to: "/support/kb/ssl_certificate_error" },
       { label: "Sync overview", to: "/support/sync" },
-      { label: "Report an issue", to: "https://github.com/yuvrajpandey77/Openbentt/issues" },
+      { label: "Download desktop", to: "/download" },
+      { label: "Account & Sync", to: "/account#sync" },
+      { label: "Contact support", to: SUPPORT_MAILTO },
     ],
   },
   ssl_certificate_error: {
@@ -70,10 +77,12 @@ const TOPICS: Record<string, Topic> = {
       "Corporate proxies that rewrite HTTPS often cause this. Trust the proxy CA or bypass inspection for openbentt.cogerphere.com.",
       "Antivirus HTTPS scanning can also interfere; allowlist Openbentt if needed.",
       "Retry sync after fixing the certificate trust path.",
+      `Still blocked? Email ${SUPPORT_EMAIL} with the exact certificate error and your Openbentt version.`,
     ],
     related: [
       { label: "Connection errors", to: "/support/kb/connection_error" },
       { label: "Sync overview", to: "/support/sync" },
+      { label: "Download desktop", to: "/download" },
     ],
   },
   unknown_data_error: {
@@ -83,11 +92,12 @@ const TOPICS: Record<string, Topic> = {
     steps: [
       "Update Openbentt to the latest build from the Download page.",
       "Sync again after updating.",
-      "If one library keeps failing, note whether it is My Library or a group, then report the error with your Openbentt version.",
+      `If one library keeps failing, note whether it is My Library or a group, then contact ${SUPPORT_EMAIL} with your Openbentt version and the exact error.`,
     ],
     related: [
       { label: "Download Openbentt", to: "/download" },
       { label: "Sync overview", to: "/support/sync" },
+      { label: "Contact support", to: SUPPORT_MAILTO },
     ],
   },
   encrypted_filenames: {
@@ -103,21 +113,22 @@ const TOPICS: Record<string, Topic> = {
     related: [
       { label: "Sync overview", to: "/support/sync" },
       { label: "Connection errors", to: "/support/kb/connection_error" },
+      { label: "Download desktop", to: "/download" },
     ],
   },
   corrupted_database: {
     title: "Database integrity / repair",
-    summary:
-      "Openbentt detected problems in the local library database.",
+    summary: "Openbentt detected problems in the local library database.",
     steps: [
       "Quit Openbentt completely.",
       "Back up your Openbentt data directory before trying repairs.",
       "Restart Openbentt and allow any built-in integrity check to run.",
-      "If the library still will not open, restore from a recent backup or contact support with your Openbentt version and Report ID.",
+      `If the library still will not open, restore from a recent backup or contact ${SUPPORT_EMAIL} with your Openbentt version and Report ID.`,
     ],
     related: [
       { label: "Account & backups", to: "/account#sync" },
-      { label: "Report an issue", to: "https://github.com/yuvrajpandey77/Openbentt/issues" },
+      { label: "Contact support", to: SUPPORT_MAILTO },
+      { label: "Download desktop", to: "/download" },
     ],
   },
   preferences: {
@@ -132,6 +143,7 @@ const TOPICS: Record<string, Topic> = {
     related: [
       { label: "Sync overview", to: "/support/sync" },
       { label: "Account settings", to: "/account" },
+      { label: "Download desktop", to: "/download" },
     ],
   },
 };
@@ -177,10 +189,15 @@ function slugFromPath(pathname: string): string {
   return "";
 }
 
+function crumbLabel(key: string, title: string) {
+  if (!key) return "Help";
+  return title;
+}
+
 export default function SupportPage() {
   const { pathname } = useLocation();
   const slug = useMemo(() => slugFromPath(pathname), [pathname]);
-  const { topic } = useMemo(() => resolveTopic(slug), [slug]);
+  const { key, topic } = useMemo(() => resolveTopic(slug), [slug]);
 
   useEffect(() => {
     applyPageSeo({
@@ -191,22 +208,38 @@ export default function SupportPage() {
   }, [topic, pathname]);
 
   return (
-    <PortalShell title={topic.title}>
+    <PortalShell title={topic.title} layout="support">
       <div className="ob-support">
+        <nav className="ob-support__crumbs" aria-label="Breadcrumb">
+          <Link to="/">Home</Link>
+          <span aria-hidden="true">/</span>
+          {key ? (
+            <>
+              <Link to="/support">Help</Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">{crumbLabel(key, topic.title)}</span>
+            </>
+          ) : (
+            <span aria-current="page">Help</span>
+          )}
+        </nav>
+
         <p className="ob-support__summary">{topic.summary}</p>
+
         <ol className="ob-support__steps">
           {topic.steps.map((step) => (
             <li key={step}>{step}</li>
           ))}
         </ol>
+
         {topic.related?.length ? (
           <div className="ob-support__related">
             <p className="ob-support__related-label">Related</p>
             <ul>
               {topic.related.map((item) => (
-                <li key={item.to}>
-                  {item.to.startsWith("http") ? (
-                    <a href={item.to} target="_blank" rel="noreferrer">
+                <li key={`${item.label}:${item.to}`}>
+                  {item.to.startsWith("http") || item.to.startsWith("mailto:") ? (
+                    <a href={item.to} {...(item.to.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>
                       {item.label}
                     </a>
                   ) : (
@@ -217,13 +250,17 @@ export default function SupportPage() {
             </ul>
           </div>
         ) : null}
-        <div className="ob-portal__actions" style={{ marginTop: "1.25rem" }}>
-          <Link to="/account" className="ob-portal__btn-primary">
-            Open account
-          </Link>
-          <Link to="/download" className="ob-portal__btn-secondary">
+
+        <div className="ob-support__cta">
+          <Link to="/download" className="ob-portal__btn-primary">
             Download desktop
           </Link>
+          <Link to="/account" className="ob-portal__btn-secondary">
+            Open account
+          </Link>
+          <a href={CONTACT_PAGE_URL} className="ob-portal__btn-secondary" target="_blank" rel="noreferrer">
+            Contact
+          </a>
         </div>
       </div>
     </PortalShell>

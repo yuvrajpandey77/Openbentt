@@ -460,6 +460,22 @@ export async function bumpLibraryVersion(databaseUrl, userId) {
 }
 
 /**
+ * Active (non-deleted) synced object count for quota checks.
+ * @param {string} databaseUrl
+ * @param {number|string} userId
+ */
+export async function countSyncedObjects(databaseUrl, userId) {
+  const sql = neon(databaseUrl);
+  const rows = await sql`
+    SELECT COUNT(*)::int AS n
+    FROM portal_synced_objects
+    WHERE user_id = ${userId}
+      AND deleted = false
+  `;
+  return Number(rows[0]?.n ?? 0);
+}
+
+/**
  * @param {string} databaseUrl
  * @param {number|string} userId
  * @param {string} objectType - item | collection | search | tag

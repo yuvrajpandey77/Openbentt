@@ -8,6 +8,10 @@ type PortalShellProps = {
   footer?: React.ReactNode;
   /** Wider library-like dashboard chrome (account home). */
   dashboard?: boolean;
+  /** Expand dash content for multi-pane views like Library. */
+  wideContent?: boolean;
+  /** auth = narrow card; support = wider help card with product nav. */
+  layout?: "auth" | "support";
   activePanel?: PortalPanel;
   onPanelChange?: (panel: PortalPanel) => void;
 };
@@ -27,12 +31,20 @@ export function PortalShell({
   children,
   footer,
   dashboard = false,
+  wideContent = false,
+  layout = "auth",
   activePanel = "account",
   onPanelChange,
 }: PortalShellProps) {
   if (dashboard) {
     return (
-      <div className="ob-portal ob-portal--dashboard">
+      <div
+        className={
+          wideContent
+            ? "ob-portal ob-portal--dashboard ob-portal--wide"
+            : "ob-portal ob-portal--dashboard"
+        }
+      >
         <aside className="ob-portal__side" aria-label="Account navigation">
           <Link to="/" className="ob-portal__brand">
             <img src="/openbentt-logo.svg" alt="" width={28} height={28} />
@@ -67,19 +79,33 @@ export function PortalShell({
     );
   }
 
+  const isSupport = layout === "support";
+
   return (
-    <div className="ob-portal">
+    <div className={isSupport ? "ob-portal ob-portal--support" : "ob-portal"}>
       <header className="ob-portal__top">
         <Link to="/" className="ob-portal__brand">
           <img src="/openbentt-logo.svg" alt="" width={28} height={28} />
           <span>Openbentt</span>
         </Link>
-        <nav className="ob-portal__nav" aria-label="Account">
-          <Link to="/login">Log In</Link>
-          <Link to="/signup">Register</Link>
+        <nav className="ob-portal__nav" aria-label={isSupport ? "Support" : "Account"}>
+          {isSupport ? (
+            <>
+              <Link to="/">Home</Link>
+              <Link to="/support">Help</Link>
+              <Link to="/download">Download</Link>
+              <Link to="/account">Account</Link>
+              <Link to="/login">Log In</Link>
+            </>
+          ) : (
+            <>
+              <Link to="/login">Log In</Link>
+              <Link to="/signup">Register</Link>
+            </>
+          )}
         </nav>
       </header>
-      <main className="ob-portal__main">
+      <main className={isSupport ? "ob-portal__main ob-portal__main--support" : "ob-portal__main"}>
         <div className="ob-portal__card">
           <h1>{title}</h1>
           {children}
