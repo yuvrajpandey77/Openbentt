@@ -9,6 +9,7 @@ import {
   type PortalPanel,
   type PortalUser,
 } from "./portalSession";
+import { LibraryBrowser } from "./LibraryBrowser";
 
 export default function AccountPage() {
   const navigate = useNavigate();
@@ -172,20 +173,7 @@ export default function AccountPage() {
       ) : null}
 
       {panel === "library" ? (
-        <section className="ob-portal__pane" aria-labelledby="library-heading">
-          <h2 id="library-heading">Library</h2>
-          <p className="ob-portal__pane-body">
-            Papers and collections stay on desktop. This portal is identity and sync only.
-          </p>
-          <div className="ob-portal__actions">
-            <button type="button" className="ob-portal__btn-secondary" onClick={() => selectPanel("sync")}>
-              View sync status
-            </button>
-            <Link to="/download" className="ob-portal__btn-primary">
-              Get desktop installers
-            </Link>
-          </div>
-        </section>
+        <LibraryBrowser onOpenSync={() => selectPanel("sync")} />
       ) : null}
     </PortalShell>
   );

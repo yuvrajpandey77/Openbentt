@@ -40,6 +40,30 @@ async function ensurePasswordResetTable(sql) {
   await sql`CREATE INDEX IF NOT EXISTS portal_password_resets_expires_idx ON portal_password_resets(expires_at)`;
 }
 
+async function ensureSyncedLibraryTables(sql) {
+  await sql`
+    CREATE TABLE IF NOT EXISTS portal_library_versions (
+      user_id BIGINT PRIMARY KEY REFERENCES portal_users(id) ON DELETE CASCADE,
+      version INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS portal_synced_objects (
+      user_id BIGINT NOT NULL REFERENCES portal_users(id) ON DELETE CASCADE,
+      object_type TEXT NOT NULL,
+      object_key TEXT NOT NULL,
+      version INTEGER NOT NULL,
+      data JSONB NOT NULL,
+      deleted BOOLEAN NOT NULL DEFAULT false,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (user_id, object_type, object_key)
+    )
+  `;
+  await sql`CREATE INDEX IF NOT EXISTS portal_synced_objects_ver_idx ON portal_synced_objects(user_id, object_type, version)`;
+  await sql`CREATE INDEX IF NOT EXISTS portal_synced_objects_type_idx ON portal_synced_objects(user_id, object_type, deleted)`;
+}
+
 export async function ensurePortalSchema(databaseUrl) {
   if (!schemaEnsurePromise) {
     schemaEnsurePromise = (async () => {
@@ -128,6 +152,7 @@ export async function ensurePortalSchema(databaseUrl) {
 
       // Additive tables must still be created when the core schema already exists.
       await ensurePasswordResetTable(sql);
+      await ensureSyncedLibraryTables(sql);
     })().catch((err) => {
       schemaEnsurePromise = null;
       throw err;
@@ -375,4 +400,252 @@ export async function getLibraryVersion(databaseUrl, userId) {
     SELECT version FROM portal_library_versions WHERE user_id = ${userId} LIMIT 1
   `;
   return rows[0]?.version ?? 0;
+}
+
+/** @param {string} databaseUrl @param {number|string} userId */
+export async function bumpLibraryVersion(databaseUrl, userId) {
+  const sql = neon(databaseUrl);
+  const rows = await sql`
+    INSERT INTO portal_library_versions (user_id, version, updated_at)
+    VALUES (${userId}, 1, now())
+    ON CONFLICT (user_id) DO UPDATE
+      SET version = portal_library_versions.version + 1,
+          updated_at = now()
+    RETURNING version
+  `;
+  return Number(rows[0]?.version ?? 1);
+}
+
+/**
+ * @param {string} databaseUrl
+ * @param {number|string} userId
+ * @param {string} objectType - item | collection | search | tag
+ * @param {{ since?: number, keys?: string[], includeDeleted?: boolean }} [opts]
+ */
+export async function listSyncedObjects(databaseUrl, userId, objectType, opts = {}) {
+  const sql = neon(databaseUrl);
+  const since = Number(opts.since || 0) || 0;
+  const keys = Array.isArray(opts.keys) ? opts.keys.filter(Boolean) : null;
+  const includeDeleted = !!opts.includeDeleted;
+
+  if (keys && keys.length) {
+    const rows = await sql`
+      SELECT object_key, version, data, deleted
+      FROM portal_synced_objects
+      WHERE user_id = ${userId}
+        AND object_type = ${objectType}
+        AND object_key = ANY(${keys})
+        AND (${includeDeleted} OR deleted = false)
+      ORDER BY object_key
+    `;
+    return rows;
+  }
+
+  const rows = await sql`
+    SELECT object_key, version, data, deleted
+    FROM portal_synced_objects
+    WHERE user_id = ${userId}
+      AND object_type = ${objectType}
+      AND version > ${since}
+      AND (${includeDeleted} OR deleted = false)
+    ORDER BY object_key
+  `;
+  return rows;
+}
+
+/**
+ * Upsert uploaded objects; returns { version, results } in Zotero write-response shape.
+ * @param {string} databaseUrl
+ * @param {number|string} userId
+ * @param {string} objectType
+ * @param {object[]} objects - uploaded JSON bodies (must include `key`)
+ * @param {{ username?: string, displayName?: string }} [meta]
+ */
+export async function upsertSyncedObjects(databaseUrl, userId, objectType, objects, meta = {}) {
+  const sql = neon(databaseUrl);
+  const version = await bumpLibraryVersion(databaseUrl, userId);
+  const successful = {};
+  const unchanged = {};
+  const failed = {};
+  const success = {};
+
+  for (let i = 0; i < objects.length; i++) {
+    const raw = objects[i] || {};
+    const key = String(raw.key || "").trim();
+    if (!/^[A-Z0-9]{8}$/i.test(key)) {
+      failed[String(i)] = { code: 400, message: "Invalid object key" };
+      continue;
+    }
+    const data = { ...raw, key, version };
+    try {
+      await sql`
+        INSERT INTO portal_synced_objects (user_id, object_type, object_key, version, data, deleted, updated_at)
+        VALUES (
+          ${userId},
+          ${objectType},
+          ${key},
+          ${version},
+          ${JSON.stringify(data)}::jsonb,
+          false,
+          now()
+        )
+        ON CONFLICT (user_id, object_type, object_key) DO UPDATE
+          SET version = EXCLUDED.version,
+              data = EXCLUDED.data,
+              deleted = false,
+              updated_at = now()
+      `;
+      const envelope = {
+        key,
+        version,
+        library: {
+          type: "user",
+          id: Number(userId),
+          name: meta.displayName || meta.username || String(userId),
+        },
+        links: {},
+        meta: {},
+        data,
+      };
+      successful[String(i)] = envelope;
+      success[String(i)] = key;
+    } catch (err) {
+      failed[String(i)] = {
+        code: 500,
+        message: String(err?.message || "write_failed").slice(0, 200),
+      };
+    }
+  }
+
+  return {
+    version,
+    results: { successful, success, unchanged, failed },
+  };
+}
+
+/**
+ * Soft-delete objects by key.
+ * @param {string} databaseUrl
+ * @param {number|string} userId
+ * @param {string} objectType
+ * @param {string[]} keys
+ */
+export async function softDeleteSyncedObjects(databaseUrl, userId, objectType, keys) {
+  const sql = neon(databaseUrl);
+  const clean = (keys || []).map((k) => String(k || "").trim()).filter(Boolean);
+  if (!clean.length) {
+    const version = await getLibraryVersion(databaseUrl, userId);
+    return version;
+  }
+  const version = await bumpLibraryVersion(databaseUrl, userId);
+  await sql`
+    UPDATE portal_synced_objects
+    SET deleted = true, version = ${version}, updated_at = now()
+    WHERE user_id = ${userId}
+      AND object_type = ${objectType}
+      AND object_key = ANY(${clean})
+  `;
+  return version;
+}
+
+/**
+ * Deleted-object map for Zotero /deleted endpoint.
+ * @param {string} databaseUrl
+ * @param {number|string} userId
+ * @param {number} since
+ */
+export async function listDeletedSyncedObjects(databaseUrl, userId, since = 0) {
+  const sql = neon(databaseUrl);
+  const rows = await sql`
+    SELECT object_type, object_key
+    FROM portal_synced_objects
+    WHERE user_id = ${userId}
+      AND deleted = true
+      AND version > ${Number(since) || 0}
+  `;
+  const out = {
+    collections: [],
+    items: [],
+    searches: [],
+    tags: [],
+    settings: [],
+  };
+  for (const row of rows) {
+    const bucket =
+      row.object_type === "collection"
+        ? "collections"
+        : row.object_type === "item"
+          ? "items"
+          : row.object_type === "search"
+            ? "searches"
+            : row.object_type === "tag"
+              ? "tags"
+              : null;
+    if (bucket) out[bucket].push(row.object_key);
+  }
+  return out;
+}
+
+/**
+ * Web portal library summary (session-auth friendly).
+ * @param {string} databaseUrl
+ * @param {number|string} userId
+ */
+export async function getLibraryBrowserPayload(databaseUrl, userId) {
+  const [collections, items, version] = await Promise.all([
+    listSyncedObjects(databaseUrl, userId, "collection"),
+    listSyncedObjects(databaseUrl, userId, "item"),
+    getLibraryVersion(databaseUrl, userId),
+  ]);
+
+  const collectionList = collections.map((row) => {
+    const d = row.data || {};
+    return {
+      key: row.object_key,
+      version: row.version,
+      name: d.name || "Untitled collection",
+      parentCollection: d.parentCollection || false,
+    };
+  });
+
+  const itemList = items
+    .filter((row) => {
+      const t = row.data?.itemType;
+      // Skip annotations for the MVP browser; keep notes/attachments listed lightly
+      return t !== "annotation";
+    })
+    .map((row) => {
+      const d = row.data || {};
+      const creators = Array.isArray(d.creators)
+        ? d.creators
+            .map((c) => {
+              if (c.name) return c.name;
+              return [c.firstName, c.lastName].filter(Boolean).join(" ").trim();
+            })
+            .filter(Boolean)
+        : [];
+      return {
+        key: row.object_key,
+        version: row.version,
+        itemType: d.itemType || "document",
+        title: d.title || d.name || d.filename || "(Untitled)",
+        creators,
+        date: d.date || d.year || "",
+        year: (d.date || "").match(/\b(19|20)\d{2}\b/)?.[0] || "",
+        collections: Array.isArray(d.collections) ? d.collections : [],
+        parentItem: d.parentItem || null,
+        abstractNote: d.abstractNote || "",
+        url: d.url || "",
+        DOI: d.DOI || d.doi || "",
+        publicationTitle: d.publicationTitle || d.bookTitle || "",
+        tags: Array.isArray(d.tags) ? d.tags.map((t) => t.tag || t).filter(Boolean) : [],
+        hasAttachmentMeta: d.itemType === "attachment" || !!d.filename || !!d.md5,
+      };
+    });
+
+  return {
+    version: Number(version) || 0,
+    collections: collectionList,
+    items: itemList,
+  };
 }

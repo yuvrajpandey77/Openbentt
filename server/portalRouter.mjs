@@ -20,6 +20,12 @@ import {
   completeLoginSession,
   cancelLoginSession,
   getLibraryVersion,
+  bumpLibraryVersion,
+  listSyncedObjects,
+  upsertSyncedObjects,
+  softDeleteSyncedObjects,
+  listDeletedSyncedObjects,
+  getLibraryBrowserPayload,
   createPasswordReset,
   findValidPasswordReset,
   markPasswordResetUsed,
@@ -446,38 +452,203 @@ async function handleGetKey(request) {
   });
 }
 
-/** Minimal empty library sync surface so the desktop can leave api.zotero.org. */
-async function handleUserLibrary(request, userId, restPath) {
+function libraryHeaders(version, extra = {}) {
+  return {
+    "Content-Type": "application/json; charset=utf-8",
+    "Last-Modified-Version": String(version ?? 0),
+    "Cache-Control": "no-store",
+    ...extra,
+  };
+}
+
+function parseObjectTypeFromPath(restPath) {
+  const top = String(restPath || "").split("/")[0].split("?")[0];
+  if (top === "items") return "item";
+  if (top === "collections") return "collection";
+  if (top === "searches") return "search";
+  if (top === "tags") return "tag";
+  return null;
+}
+
+function envelopeFromRow(row, userId, username, displayName) {
+  const data = row.data || {};
+  return {
+    key: row.object_key,
+    version: Number(row.version) || 0,
+    library: {
+      type: "user",
+      id: Number(userId),
+      name: displayName || username || String(userId),
+    },
+    links: {},
+    meta: {},
+    data: { ...data, key: row.object_key, version: Number(row.version) || 0 },
+  };
+}
+
+async function authorizeLibraryUser(request, userId) {
   const db = await requireDb();
   const key = apiKeyFromRequest(request);
-  if (!key) return json(403, { error: "Forbidden" });
+  if (!key) return { error: json(403, { error: "Forbidden" }) };
   const row = await findApiKey(db, key);
-  if (!row || String(row.user_id) !== String(userId)) return json(403, { error: "Forbidden" });
+  if (!row || String(row.user_id) !== String(userId)) {
+    return { error: json(403, { error: "Forbidden" }) };
+  }
+  return { db, row };
+}
 
+/** Zotero-compatible user library sync surface (read + write). */
+async function handleUserLibrary(request, userId, restPath) {
+  const auth = await authorizeLibraryUser(request, userId);
+  if (auth.error) return auth.error;
+  const { db, row } = auth;
+
+  const url = new URL(request.url);
+  const since = Number(url.searchParams.get("since") || 0) || 0;
+  const format = url.searchParams.get("format") || "";
   const version = await getLibraryVersion(db, userId);
-  const headers = {
-    "Content-Type": "application/json; charset=utf-8",
-    "Last-Modified-Version": String(version),
-    "Cache-Control": "no-store",
-  };
+  const headers = libraryHeaders(version);
 
-  // Empty collections/items/searches/tags for a fresh Openbentt library.
-  if (!restPath || restPath === "" || restPath === "/") {
-    return new Response(JSON.stringify([]), { status: 200, headers });
-  }
+  // Conditional GET: nothing changed
+  const ifMod = request.headers.get("if-modified-since-version");
   if (
-    restPath.startsWith("items") ||
-    restPath.startsWith("collections") ||
-    restPath.startsWith("searches") ||
-    restPath.startsWith("tags") ||
-    restPath.startsWith("publications")
+    (request.method === "GET" || request.method === "HEAD") &&
+    ifMod != null &&
+    String(ifMod) === String(version)
   ) {
-    return new Response(JSON.stringify([]), { status: 200, headers });
+    return new Response(null, { status: 304, headers });
   }
-  if (restPath.startsWith("settings")) {
-    return new Response(JSON.stringify({}), { status: 200, headers });
+
+  const pathOnly = String(restPath || "").split("?")[0].replace(/^\/+|\/+$/g, "");
+
+  if (request.method === "GET" || request.method === "HEAD") {
+    if (!pathOnly) {
+      return new Response(JSON.stringify([]), { status: 200, headers });
+    }
+
+    if (pathOnly === "deleted" || pathOnly.startsWith("deleted/")) {
+      const deleted = await listDeletedSyncedObjects(db, userId, since);
+      return new Response(JSON.stringify(deleted), { status: 200, headers });
+    }
+
+    if (pathOnly === "settings" || pathOnly.startsWith("settings/")) {
+      return new Response(JSON.stringify({}), { status: 200, headers });
+    }
+
+    if (pathOnly === "groups" || pathOnly.startsWith("groups")) {
+      // Openbentt portal MVP: no groups yet
+      if (format === "versions") {
+        return new Response(JSON.stringify({}), { status: 200, headers });
+      }
+      return new Response(JSON.stringify([]), { status: 200, headers });
+    }
+
+    if (pathOnly.startsWith("publications")) {
+      return new Response(JSON.stringify(format === "versions" ? {} : []), {
+        status: 200,
+        headers,
+      });
+    }
+
+    const objectType = parseObjectTypeFromPath(pathOnly);
+    if (!objectType) return json(404, { error: "Not found" });
+
+    const keyParam =
+      url.searchParams.get(objectType + "Key") ||
+      url.searchParams.get("itemKey") ||
+      url.searchParams.get("collectionKey") ||
+      url.searchParams.get("searchKey");
+    const keys = keyParam
+      ? keyParam.split(",").map((k) => k.trim()).filter(Boolean)
+      : null;
+
+    const rows = await listSyncedObjects(db, userId, objectType, {
+      since: format === "versions" || since ? since : 0,
+      keys,
+      includeDeleted: false,
+    });
+
+    if (format === "versions") {
+      const versions = {};
+      for (const r of rows) versions[r.object_key] = Number(r.version) || 0;
+      return new Response(JSON.stringify(versions), { status: 200, headers });
+    }
+
+    const body = rows.map((r) =>
+      envelopeFromRow(r, userId, row.username, row.display_name)
+    );
+    return new Response(JSON.stringify(body), { status: 200, headers });
   }
-  return json(404, { error: "Not found" });
+
+  // Writes: POST / PATCH objects, DELETE by keys
+  const ifUnmod = request.headers.get("if-unmodified-since-version");
+  if (ifUnmod != null && String(ifUnmod) !== String(version)) {
+    return new Response(JSON.stringify({ error: "Library version mismatch" }), {
+      status: 412,
+      headers: libraryHeaders(version),
+    });
+  }
+
+  if (pathOnly === "settings" || pathOnly.startsWith("settings/")) {
+    // Accept settings writes as no-ops that bump version so desktop sync proceeds.
+    if (request.method === "POST" || request.method === "PUT" || request.method === "PATCH") {
+      await readJson(request, 256_000).catch(() => ({}));
+      const next = await bumpLibraryVersion(db, userId);
+      return new Response(JSON.stringify({}), {
+        status: 200,
+        headers: libraryHeaders(next),
+      });
+    }
+    if (request.method === "DELETE") {
+      const next = await bumpLibraryVersion(db, userId);
+      return new Response(null, { status: 204, headers: libraryHeaders(next) });
+    }
+  }
+
+  const objectType = parseObjectTypeFromPath(pathOnly);
+  if (!objectType) return json(404, { error: "Not found" });
+
+  if (request.method === "POST" || request.method === "PATCH") {
+    const payload = await readJson(request, 2_000_000);
+    const objects = Array.isArray(payload) ? payload : [payload];
+    const { version: next, results } = await upsertSyncedObjects(
+      db,
+      userId,
+      objectType,
+      objects,
+      { username: row.username, displayName: row.display_name }
+    );
+    return new Response(JSON.stringify(results), {
+      status: 200,
+      headers: libraryHeaders(next),
+    });
+  }
+
+  if (request.method === "DELETE") {
+    const keyParam =
+      url.searchParams.get(objectType + "Key") ||
+      url.searchParams.get("itemKey") ||
+      url.searchParams.get("collectionKey") ||
+      url.searchParams.get("searchKey") ||
+      url.searchParams.get("tag") ||
+      "";
+    const keys = keyParam
+      ? keyParam.split(/,|\|\|/).map((k) => k.trim()).filter(Boolean)
+      : [];
+    const next = await softDeleteSyncedObjects(db, userId, objectType, keys);
+    return new Response(null, { status: 204, headers: libraryHeaders(next) });
+  }
+
+  return json(405, { error: "Method not allowed" });
+}
+
+/** Session-auth library browser for the web portal. */
+async function handleAuthLibrary(request) {
+  const db = await requireDb();
+  const user = await userFromRequest(request, db);
+  if (!user) return json(401, { ok: false, error: "unauthorized" });
+  const payload = await getLibraryBrowserPayload(db, user.id);
+  return json(200, { ok: true, library: payload });
 }
 
 /**
@@ -489,8 +660,9 @@ function corsHeaders(request) {
   // Access-Control-Allow-Origin: * combined with credentials.
   const origin = request.headers.get("origin");
   const headers = {
-    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, Zotero-API-Key",
+    "Access-Control-Allow-Methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers":
+      "Content-Type, Authorization, Zotero-API-Key, If-Modified-Since-Version, If-Unmodified-Since-Version, Zotero-API-Version",
     "Vary": "Origin",
   };
   if (origin) {
@@ -515,6 +687,9 @@ export async function handlePortalRequest(request, pathname) {
     if (pathname === "/api/auth/login" && request.method === "POST") return handleLogin(request);
     if (pathname === "/api/auth/logout" && request.method === "POST") return handleLogout(request);
     if (pathname === "/api/auth/me" && request.method === "GET") return handleMe(request);
+    if (pathname === "/api/auth/library" && request.method === "GET") {
+      return handleAuthLibrary(request);
+    }
     if (pathname === "/api/auth/forgot-password" && request.method === "POST") {
       return handleForgotPassword(request);
     }
@@ -535,7 +710,10 @@ export async function handlePortalRequest(request, pathname) {
       return handleGetKey(request);
     }
     const userLib = pathname.match(/^\/api\/zotero\/users\/(\d+)(?:\/(.*))?$/);
-    if (userLib && (request.method === "GET" || request.method === "HEAD")) {
+    if (
+      userLib &&
+      ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"].includes(request.method)
+    ) {
       return handleUserLibrary(request, userLib[1], userLib[2] || "");
     }
 

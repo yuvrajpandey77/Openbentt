@@ -32,5 +32,7 @@ export const SYNC_INSTRUCTIONS = [
   "1. Open Openbentt desktop → Sync / Account.",
   "2. Choose Sign in (or Create account).",
   "3. Approve the browser login that opens — that links this web account.",
-  "4. Return to the desktop app; library sync is incremental.",
+  "4. If prompted about a different previous account, choose Backup + Migrate (not wipe).",
+  "5. Return to the desktop app and Sync — local items upload to this account.",
+  "6. Open Account → Library on the web portal to browse synced metadata.",
 ].join("\n");
