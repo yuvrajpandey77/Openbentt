@@ -1,8 +1,10 @@
 /**
  * Single Edge entry for portal auth + Zotero-compatible desktop sync.
- * Same runtime as /api/download-signup. Imports TypeScript modules under api/_lib
- * (not server/*.mjs) so the Edge bundler can resolve them reliably.
+ * Same runtime as /api/download-signup. Static-import api/_lib so the Edge
+ * bundler includes the module (dynamic import("./_lib/...") fails at runtime).
  */
+import { handlePortalRequest } from "./_lib/portalRouter";
+
 export const config = { runtime: "edge" };
 
 function resolvePath(request: Request): string {
@@ -46,7 +48,6 @@ export default async function handler(request: Request): Promise<Response> {
   }
 
   try {
-    const { handlePortalRequest } = await import("./_lib/portalRouter");
     return await handlePortalRequest(request, pathname);
   } catch (err) {
     const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
