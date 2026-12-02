@@ -411,6 +411,25 @@ export async function handlePortalRequest(request, pathname) {
       return handleUserLibrary(request, userLib[1], userLib[2] || "");
     }
 
+    // Soft stubs for desktop background polls that must not 404.
+    if (
+      (pathname === "/api/zotero/retractions/list" ||
+        pathname === "/api/zotero/retractions") &&
+      (request.method === "GET" || request.method === "HEAD")
+    ) {
+      return json(200, []);
+    }
+    if (
+      (pathname === "/api/zotero/translators" ||
+        pathname.startsWith("/api/zotero/translators/")) &&
+      (request.method === "GET" || request.method === "HEAD")
+    ) {
+      return json(200, []);
+    }
+    if (pathname === "/api/zotero/updated" && (request.method === "GET" || request.method === "HEAD")) {
+      return json(200, { deleted: {}, modified: {} });
+    }
+
     return json(404, { ok: false, error: "not_found" });
   } catch (err) {
     const msg = String(err?.message || "");
