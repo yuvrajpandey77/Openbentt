@@ -168,9 +168,71 @@ export function LibraryBrowser({ onOpenSync }: Props) {
         : "Collection";
 
   if (loading) {
+    const sideRows = [0.72, 0.58, 0.64, 0.48, 0.66, 0.54];
+    const itemRows = [0.88, 0.76, 0.82, 0.7, 0.78, 0.64, 0.8, 0.72];
     return (
-      <section className="ob-portal__library ob-portal__library--loading" aria-busy="true">
-        <p className="ob-portal__hint">Loading library…</p>
+      <section
+        className="ob-portal__library ob-portal__library--loading"
+        aria-busy="true"
+        aria-labelledby="library-heading"
+      >
+        <p className="sr-only">Loading library…</p>
+        <div className="ob-portal__library-toolbar">
+          <div className="ob-portal__library-toolbar-text">
+            <h2 id="library-heading">Library</h2>
+            <span className="ob-portal__skel ob-portal__skel--meta" aria-hidden="true" />
+          </div>
+          <div className="ob-portal__library-toolbar-actions" aria-hidden="true">
+            <span className="ob-portal__skel ob-portal__skel--btn" />
+            <span className="ob-portal__skel ob-portal__skel--btn" />
+          </div>
+        </div>
+
+        <div className="ob-portal__skel ob-portal__skel--banner" aria-hidden="true" />
+
+        <div className="ob-portal__library-layout" aria-hidden="true">
+          <aside className="ob-portal__library-side">
+            <span className="ob-portal__skel ob-portal__skel--label" />
+            {sideRows.map((width, i) => (
+              <span
+                key={`side-${i}`}
+                className="ob-portal__skel ob-portal__skel--side-row"
+                style={{ width: `${width * 100}%` }}
+              />
+            ))}
+          </aside>
+
+          <div className="ob-portal__library-main">
+            <div className="ob-portal__library-main-head">
+              <span className="ob-portal__skel ob-portal__skel--label" />
+              <span className="ob-portal__skel ob-portal__skel--search" />
+            </div>
+            <div className="ob-portal__library-list">
+              {itemRows.map((width, i) => (
+                <div key={`item-${i}`} className="ob-portal__skel-row">
+                  <span
+                    className="ob-portal__skel ob-portal__skel--title"
+                    style={{ width: `${width * 100}%` }}
+                  />
+                  <span
+                    className="ob-portal__skel ob-portal__skel--sub"
+                    style={{ width: `${Math.max(0.42, width - 0.18) * 100}%` }}
+                  />
+                </div>
+              ))}
+            </div>
+            <span className="ob-portal__skel ob-portal__skel--foot" />
+          </div>
+
+          <aside className="ob-portal__library-detail">
+            <span className="ob-portal__skel ob-portal__skel--label" />
+            <span className="ob-portal__skel ob-portal__skel--detail-title" />
+            <span className="ob-portal__skel ob-portal__skel--detail-line" />
+            <span className="ob-portal__skel ob-portal__skel--detail-line" style={{ width: "72%" }} />
+            <span className="ob-portal__skel ob-portal__skel--detail-line" style={{ width: "58%" }} />
+            <span className="ob-portal__skel ob-portal__skel--detail-block" />
+          </aside>
+        </div>
       </section>
     );
   }
