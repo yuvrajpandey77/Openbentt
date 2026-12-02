@@ -65,6 +65,8 @@ export function PortalShell({
           </nav>
           <div className="ob-portal__side-foot">
             <Link to="/support">Help & Sync</Link>
+            <Link to="/privacy">Privacy</Link>
+            <Link to="/terms">Terms</Link>
             <Link to="/">Marketing site</Link>
           </div>
         </aside>

@@ -27,6 +27,8 @@ const TOPICS: Record<string, Topic> = {
       { label: "Connection errors", to: "/support/kb/connection_error" },
       { label: "Sync overview", to: "/support/sync" },
       { label: "Account & security", to: "/account" },
+      { label: "Privacy Policy", to: "/privacy" },
+      { label: "Terms of Service", to: "/terms" },
       { label: "Download desktop", to: "/download" },
     ],
   },

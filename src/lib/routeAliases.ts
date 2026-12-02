@@ -12,6 +12,9 @@ export const ROUTE_ALIASES: Record<string, string> = {
   "/terminal": "/diagnostics",
   "/search": "/labs",
   "/help": "/support",
+  "/privacy-policy": "/privacy",
+  "/tos": "/terms",
+  "/terms-of-service": "/terms",
   // /account is the web portal page (not aliased to in-app /settings)
   // /setup is desktop-only; web aliases should not land there.
   "/integrations": "/download",

@@ -37,6 +37,8 @@ const BenchmarkPage = lazy(() => import("./pages/BenchmarkPage"));
 const ShareViewPage = lazy(() => import("./pages/ShareViewPage"));
 const DownloadPage = lazy(() => import("./pages/DownloadPage"));
 const NewsPage = lazy(() => import("./pages/NewsPage"));
+const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage"));
+const TermsOfServicePage = lazy(() => import("./pages/TermsOfServicePage"));
 const HomeLandingPage = lazy(() => import("./pages/HomeLandingPage"));
 const LoginPage = lazy(() => import("./pages/portal/LoginPage"));
 const SignupPage = lazy(() => import("./pages/portal/SignupPage"));
@@ -136,6 +138,22 @@ const App = () => (
                       element={
                         <FeatureErrorBoundary feature="news">
                           <NewsPage />
+                        </FeatureErrorBoundary>
+                      }
+                    />
+                    <Route
+                      path="/privacy"
+                      element={
+                        <FeatureErrorBoundary feature="privacy">
+                          <PrivacyPolicyPage />
+                        </FeatureErrorBoundary>
+                      }
+                    />
+                    <Route
+                      path="/terms"
+                      element={
+                        <FeatureErrorBoundary feature="terms">
+                          <TermsOfServicePage />
                         </FeatureErrorBoundary>
                       }
                     />

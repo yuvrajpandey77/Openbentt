@@ -173,6 +173,11 @@ export default function SignupPage() {
           />
         </label>
         <p className="ob-portal__hint">Use at least 10 characters. Passwords are hashed before storage.</p>
+        <p className="ob-portal__hint">
+          By registering you agree to the{" "}
+          <Link to="/terms">Terms of Service</Link> and{" "}
+          <Link to="/privacy">Privacy Policy</Link>.
+        </p>
         {error ? (
           <p className="ob-portal__error" role="alert">
             {error}

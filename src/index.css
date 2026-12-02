@@ -1681,7 +1681,7 @@
     @apply mt-8 flex flex-wrap items-center justify-center gap-5 md:mt-10;
   }
 
-  /* Zotero-like long-form meet / feature rows */
+  /* Long-form meet / feature rows */
   .ov-meet {
     @apply relative border-t border-white/10 py-20 md:py-28;
     background: #181818;
@@ -2420,7 +2420,25 @@
   }
 
   .ov-footer__columns {
-    @apply grid gap-8 sm:grid-cols-2 lg:grid-cols-4;
+    @apply grid gap-8 sm:grid-cols-2 lg:grid-cols-5;
+  }
+
+  .ov-footer__copy a {
+    color: rgba(255, 255, 255, 0.65);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .ov-footer__copy a:hover {
+    color: #fff !important;
+  }
+
+  .marketing-page .legal-doc h2 {
+    @apply scroll-mt-28 border-b border-border/40 pb-2;
+  }
+
+  .marketing-page .legal-doc code {
+    @apply text-[0.85em];
   }
 
   .ov-footer a,

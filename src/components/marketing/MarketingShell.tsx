@@ -243,7 +243,12 @@ export function MarketingShell({
               </div>
             </div>
             <div className="ov-footer__bottom">
-              <p className="ov-footer__copy">© {new Date().getFullYear()} Openbentt. All rights reserved.</p>
+              <p className="ov-footer__copy">
+                © {new Date().getFullYear()} Openbentt. All rights reserved.{" "}
+                <Link to="/privacy">Privacy</Link>
+                {" · "}
+                <Link to="/terms">Terms</Link>
+              </p>
               <Link
                 to="/download"
                 className="ov-footer__cta"
@@ -257,7 +262,7 @@ export function MarketingShell({
           </div>
         ) : (
           <div className={cn("mx-auto px-5 py-14 md:px-8", wideLayout ? "max-w-[1200px]" : "max-w-6xl")}>
-            <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-6">
               <div className="space-y-3">
                 <Link to="/" className="inline-flex items-center gap-2.5">
                   <img src="/openbentt-logo.svg" alt="" width={32} height={32} className="h-8 w-8 rounded-lg" />
@@ -314,7 +319,14 @@ export function MarketingShell({
               ))}
             </div>
             <p className="mt-12 border-t border-border/50 pt-8 text-center text-xs text-muted-foreground md:text-left">
-              © {new Date().getFullYear()} Openbentt. All rights reserved.
+              © {new Date().getFullYear()} Openbentt. All rights reserved.{" "}
+              <Link to="/privacy" className="text-foreground/75 hover:text-foreground">
+                Privacy
+              </Link>
+              {" · "}
+              <Link to="/terms" className="text-foreground/75 hover:text-foreground">
+                Terms
+              </Link>
             </p>
           </div>
         )}

@@ -69,9 +69,9 @@ export const marketingSeo = {
     path: "/",
   },
   download: {
-    title: "Download Openbentt — Windows, macOS, Linux AppImage & deb",
+    title: "Download Openbentt Desktop — Linux Sync client",
     description:
-      "Download Openbentt for Windows, macOS, and Linux (AppImage and Debian). Local-first desktop lab for LaTeX, agents, and offline models.",
+      "Download Openbentt Desktop for Linux (compressed ~114 MB). Sync your library to Openbentt’s secured database. AGPLv3.",
     path: "/download",
   },
   news: {
@@ -79,5 +79,17 @@ export const marketingSeo = {
     description:
       "Openbentt release notes and product updates — Notebook, Paper Orchestra, agents, and desktop installers.",
     path: "/news",
+  },
+  privacy: {
+    title: "Privacy Policy — Openbentt",
+    description:
+      "How Openbentt portal accounts, Sync metadata, cookies/sessions, analytics, and account deletion work. Contact support@cogerphere.com.",
+    path: "/privacy",
+  },
+  terms: {
+    title: "Terms of Service — Openbentt",
+    description:
+      "Terms for the Openbentt portal and Sync service, AGPL desktop source offer, and acceptable use. Contact support@cogerphere.com.",
+    path: "/terms",
   },
 } as const;

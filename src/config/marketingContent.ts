@@ -92,7 +92,7 @@ export const hero = {
   secondaryCta: { label: "All platforms", to: "/download" },
 };
 
-/** Long-form “Meet Openbentt” blocks — Zotero-like depth, Openbentt product truth */
+/** Long-form “Meet Openbentt” blocks — product-depth sections */
 export type MeetFeature = {
   id: string;
   title: string;
@@ -556,6 +556,15 @@ export const footerColumns = [
   {
     title: "Cogerphere",
     links: [{ label: "About, contact & more", external: cogerphereWebsite }],
+  },
+  {
+    title: "Legal",
+    links: [
+      { label: "Privacy Policy", to: "/privacy" },
+      { label: "Terms of Service", to: "/terms" },
+      { label: "Help & Sync", to: "/support" },
+      { label: "Contact", external: "https://cogerphere.com/contact" },
+    ],
   },
   {
     title: "Community",

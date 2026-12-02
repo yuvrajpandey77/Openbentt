@@ -8,6 +8,9 @@ describe("resolveRouteAlias", () => {
     expect(resolveRouteAlias("/research")).toBe("/labs");
     expect(resolveRouteAlias("/help/")).toBe("/support");
     expect(resolveRouteAlias("/integrations")).toBe("/download");
+    expect(resolveRouteAlias("/privacy-policy")).toBe("/privacy");
+    expect(resolveRouteAlias("/tos")).toBe("/terms");
+    expect(resolveRouteAlias("/terms-of-service")).toBe("/terms");
   });
 
   it("returns null for unknown paths", () => {
