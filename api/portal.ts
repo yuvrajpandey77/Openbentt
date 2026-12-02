@@ -1,34 +1,34 @@
-/**
- * Diagnostic/fallback portal entry. Production auth uses /api/auth/* and
- * /api/zotero/* Node handlers (same pattern as the last healthy deploy).
- */
+import type { IncomingMessage, ServerResponse } from "node:http";
+
 export const config = { runtime: "nodejs", maxDuration: 30 };
 
-export default async function handler(request: Request): Promise<Response> {
-  const url = new URL(request.url);
+export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const host = String(req.headers.host || "localhost");
+  const url = new URL(req.url || "/", `https://${host}`);
+
   if (url.searchParams.get("ping") === "1") {
-    return new Response(
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store");
+    res.end(
       JSON.stringify({
         ok: true,
         ping: true,
         hasDatabaseUrl: Boolean(process.env.DATABASE_URL?.trim()),
       }),
-      {
-        status: 200,
-        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
-      },
     );
+    return;
   }
 
   try {
-    const { handlePortalRequest } = await import("../server/portalRouter.mjs");
-    const pathname = url.searchParams.get("obpath") || url.pathname;
-    return await handlePortalRequest(request, pathname);
+    const { runPortalNode } = await import("./_lib/runPortalNode.js");
+    await runPortalNode(req, res, undefined, "[api/portal]");
   } catch (err) {
-    console.error("[api/portal]", err);
-    return new Response(JSON.stringify({ ok: false, error: "internal" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
-    });
+    const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    console.error("[api/portal]", message);
+    res.statusCode = 500;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store");
+    res.end(JSON.stringify({ ok: false, error: "internal", detail: message.slice(0, 240) }));
   }
 }
