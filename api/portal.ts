@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-export const config = { runtime: "nodejs", maxDuration: 30 };
+export const config = { runtime: "nodejs" as const, maxDuration: 30 };
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const host = String(req.headers.host || "localhost");
@@ -21,7 +21,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
 
   try {
-    const { runPortalNode } = await import("./_lib/runPortalNode.js");
+    const { runPortalNode } = await import("./_lib/runPortalNode");
     await runPortalNode(req, res, undefined, "[api/portal]");
   } catch (err) {
     const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);

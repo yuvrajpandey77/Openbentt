@@ -70,7 +70,7 @@ function openbenttApiDevPlugin(): Plugin {
           const { default: handler } = await import("./api/download-signup.ts");
           response = await handler(request);
         } else {
-          const { handlePortalRequest } = await import("./server/portalRouter.mjs");
+          const { handlePortalRequest } = await import("./api/_lib/portalRouter.ts");
           response = await handlePortalRequest(request, pathname);
         }
 

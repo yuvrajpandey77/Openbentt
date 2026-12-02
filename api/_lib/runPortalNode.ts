@@ -3,13 +3,11 @@
  * Edge cannot bundle the portal router; Web-API Node handlers crash on Vercel.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { handlePortalRequest } from "../../server/portalRouter.mjs";
+import { handlePortalRequest } from "./portalRouter";
 
 export const portalNodeConfig = {
   runtime: "nodejs" as const,
   maxDuration: 30,
-  // Ensure portal ESM modules ship with each serverless function (NFT + glob).
-  includeFiles: ["server/portal*.mjs", "server/portalDb.mjs", "server/portalRouter.mjs", "server/portalSchemas.mjs", "server/portalSecurity.mjs"],
 };
 
 function resolvePath(
