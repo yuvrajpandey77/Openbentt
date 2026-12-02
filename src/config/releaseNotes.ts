@@ -20,23 +20,62 @@ export type ReleaseNote = {
 
 export const releaseNotes: ReleaseNote[] = [
   {
-    version: "2.6.4",
-    date: "Nov 27, 2026",
-    title: "Overview landing · dark minimal · write / paper / agents / local",
+    version: "11.0.1",
+    date: "Dec 3, 2026",
+    title: "Openbentt Desktop · Sync · portal · Research that stays yours",
     summary:
-      "Home page rebuilt to the ChatGPT Overview pattern: dark canvas, huge headline, dual CTAs, mode tabs, product window with compiled Notebook PDF, and sparse mode/use sections.",
-    highlight: "write · paper · agents · local mode switcher on a near-black marketing canvas",
+      "Production Openbentt Desktop 11.0.1 for Linux is the Sync client: full library UI, Openbentt branding, Backup + Migrate, local Chat, and Sync to openbentt.cogerphere.com. The portal covers account security, library metadata, Support, Privacy/Terms, and download.",
+    highlight:
+      "Desktop v11.0.1 · ~114 MB .tar.zst · tag desktop-v11.0.1 · hero: “Research that stays yours.”",
     sections: [
       {
-        heading: "Marketing",
+        heading: "Desktop 11.0.1",
         bullets: [
-          "Overview chrome: muted nav, white Download pill, no theme toggle / announcement bar",
-          "Hero mode tabs swap captions over the Notebook screenshot",
-          "Mode accordion + use-case strip replace dense icon grids",
+          "Openbentt-branded Sync desktop (Linux x86_64) — Help/About show version 11.0.1",
+          "Sync to Openbentt’s secured cloud database; PDFs/attachments stay local",
+          "Account mismatch → Backup + Migrate (keep local library; reassign Sync)",
+          "Connection / sync help opens Openbentt Support (not third-party product docs)",
+          "In-app Chat: Ollama and CLI agents (OpenCode, Claude, …) with local-first privacy",
+          "Release asset: Openbentt-11.0.1-linux-x86_64.tar.zst on GitHub desktop-v11.0.1",
+        ],
+      },
+      {
+        heading: "Portal & Sync API",
+        bullets: [
+          "Account: change password, log out everywhere, clear synced library, delete account",
+          "Web Library three-pane metadata browser + loading skeleton",
+          "Privacy Policy and Terms of Service; Support KB (connection error, SSL, Sync)",
+          "File/fulltext Sync stubs for protocol compatibility; metadata sync live",
+        ],
+      },
+      {
+        heading: "Site & branding",
+        bullets: [
+          "Landing hero: “Research that stays yours.” with sketch brush underline",
+          "Openbentt logos / wordmarks; footer Support → support@cogerphere.com + contact form",
+          "Download page points at Desktop 11.0.1 (not the legacy Electron AppImage story)",
         ],
       },
     ],
-    cta: { label: "Download 2.6.4", to: "/download" },
+    cta: { label: "Download 11.0.1", to: "/download" },
+  },
+  {
+    version: "2.6.4",
+    date: "Nov 27, 2026",
+    title: "Legacy Electron lab · overview landing (superseded)",
+    summary:
+      "Earlier Electron/AppImage line (v2.6.x). Production download is now Openbentt Desktop 11.0.1 — kept here for history.",
+    highlight: "Historical only — prefer Desktop 11.0.1 for Sync",
+    sections: [
+      {
+        heading: "Marketing (at the time)",
+        bullets: [
+          "Overview chrome: muted nav, white Download pill",
+          "Hero mode tabs and Notebook screenshot",
+        ],
+      },
+    ],
+    cta: { label: "Download Desktop 11.0.1", to: "/download" },
   },
   {
     version: "2.6.3",

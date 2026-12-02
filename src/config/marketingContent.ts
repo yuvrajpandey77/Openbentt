@@ -427,41 +427,36 @@ export const heroPrinciples: HeroPrinciple[] = productCapabilities.slice(0, 5).m
 }));
 
 export const meridianAnnouncement = {
-  eyebrow: "v2.6.4",
-  title: "Overview landing · ChatGPT-style dark minimal desktop lab",
-  href: "/news",
+  eyebrow: "v11.0.1",
+  title: "Openbentt Desktop · Sync · Research that stays yours",
+  href: "/news#v11-0-1",
 } as const;
 
 export const latestNews: NewsItem[] = [
   {
-    title: "v2.6.4: ChatGPT-overview landing — dark minimal write/paper/agents/local",
+    title: "v11.0.1: Openbentt Desktop — Sync, Backup + Migrate, Chat, portal",
+    date: "Dec 3, 2026",
+    to: "/news#v11-0-1",
+  },
+  {
+    title: "Site: “Research that stays yours.” · Openbentt logos · Support mailto",
+    date: "Dec 3, 2026",
+    to: "/news#v11-0-1",
+  },
+  {
+    title: "Portal: Privacy/Terms, Library browser, account security controls",
+    date: "Dec 2, 2026",
+    to: "/news#v11-0-1",
+  },
+  {
+    title: "desktop-v11.0.1 on GitHub — ~114 MB Linux .tar.zst",
+    date: "Dec 3, 2026",
+    to: "/download",
+  },
+  {
+    title: "v2.6.4 (legacy Electron lab) — superseded by Desktop 11.0.1",
     date: "Nov 27, 2026",
-    to: "/news",
-  },
-  {
-    title: "v2.6.3: Product landing rewrite — Notebook, Paper Orchestra, agents, GGUF",
-    date: "Nov 27, 2026",
-    to: "/news",
-  },
-  {
-    title: "v2.6.2: Live Thinking, Paper log persistence, job strip polish",
-    date: "Nov 26, 2026",
-    to: "/news",
-  },
-  {
-    title: "v2.6.1: OpenCode standalone ask/models + title bar no longer covered by sidebar",
-    date: "Nov 26, 2026",
-    to: "/news",
-  },
-  {
-    title: "v2.6.0: Center status pill, lean composer, workspace recent folders",
-    date: "Nov 26, 2026",
-    to: "/news",
-  },
-  {
-    title: "v2.5.0: Prism migration, multi-agent detect, one-click ZIP/folder import",
-    date: "Nov 2026",
-    to: "/news",
+    to: "/news#v2-6-4",
   },
 ];
 
