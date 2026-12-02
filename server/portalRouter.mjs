@@ -72,14 +72,22 @@ function secureCookies(request) {
   return origin.startsWith("https://");
 }
 
+function databaseUnavailableError(cause) {
+  const err = new Error("database_unavailable");
+  err.status = 503;
+  if (cause) err.cause = cause;
+  return err;
+}
+
 async function requireDb() {
   const url = databaseUrl();
-  if (!url) {
-    const err = new Error("database_unavailable");
-    err.status = 503;
-    throw err;
+  if (!url) throw databaseUnavailableError();
+  try {
+    await ensurePortalSchema(url);
+  } catch (cause) {
+    console.error("[portal] schema/bootstrap failed", cause?.message || cause);
+    throw databaseUnavailableError(cause);
   }
-  await ensurePortalSchema(url);
   return url;
 }
 
@@ -405,9 +413,16 @@ export async function handlePortalRequest(request, pathname) {
 
     return json(404, { ok: false, error: "not_found" });
   } catch (err) {
-    const status = err?.status || 500;
-    const code = err?.message || "internal";
-    if (status >= 500) console.error("[portal]", err);
+    const msg = String(err?.message || "");
+    const looksLikeDb =
+      err?.status === 503 ||
+      msg === "database_unavailable" ||
+      /database|neon|postgres|ECONNREFUSED|ENOTFOUND|fetch failed|password authentication|connection/i.test(
+        msg
+      );
+    const status = err?.status || (looksLikeDb ? 503 : 500);
+    const code = looksLikeDb ? "database_unavailable" : msg || "internal";
+    if (status >= 500 || looksLikeDb) console.error("[portal]", err);
     return json(status, { ok: false, error: code });
   }
 }

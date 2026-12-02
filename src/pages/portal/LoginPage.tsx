@@ -67,6 +67,8 @@ export default function LoginPage() {
         if (data.error === "invalid_credentials") setError("Incorrect username or password.");
         else if (data.error === "rate_limited") setError("Too many attempts. Wait a minute and try again.");
         else if (data.error === "desktop_session_expired") setError("That desktop login link expired. Start sync again from the app.");
+        else if (data.error === "database_unavailable")
+          setError("Account service is temporarily unavailable. Try again shortly.");
         else setError("Could not log in. Check your details and try again.");
         return;
       }

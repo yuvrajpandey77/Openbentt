@@ -68,6 +68,8 @@ export default function SignupPage() {
         if (data.error === "username_taken") setError("That username is taken.");
         else if (data.error === "validation") setError("Check username (3–32) and password (10+ characters).");
         else if (data.error === "rate_limited") setError("Too many attempts. Wait a minute and try again.");
+        else if (data.error === "database_unavailable")
+          setError("Account service is temporarily unavailable. Try again shortly.");
         else setError("Could not create the account.");
         return;
       }
