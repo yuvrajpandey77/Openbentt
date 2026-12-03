@@ -122,6 +122,27 @@ const DownloadPage: React.FC = () => {
             </ul>
           </section>
 
+          <article className="ov-dl__card" style={{ maxWidth: "36rem", marginBottom: "2rem" }}>
+            <div className="ov-dl__card-top">
+              <h2 className="font-hand">Browser extension</h2>
+              <span>Chrome, Edge, Brave</span>
+            </div>
+            <p className="ov-dl__meta">Openbentt Connector 11.0.2 · saves into the desktop app on this computer</p>
+            <ul>
+              <li>
+                <span>openbentt-connector-11.0.2.zip</span>
+                <a className="ov-dl__dl-btn" href="/openbentt-connector-11.0.2.zip">
+                  Download
+                </a>
+              </li>
+            </ul>
+            <p className="ov-dl__hint">
+              Unzip it, open the browser’s extensions page, turn on Developer mode, and choose Load
+              unpacked. The extension talks only to 127.0.0.1 port 23119. When the desktop app is
+              closed, sign in at Account and the save goes to your library for the next sync.
+            </p>
+          </article>
+
           <p className="ov-dl__hint" style={{ maxWidth: "40rem" }}>
             Windows and macOS builds of this Sync desktop are not published yet. Source for the
             Linux client:{" "}

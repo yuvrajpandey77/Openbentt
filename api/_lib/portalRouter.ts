@@ -16,6 +16,7 @@ import {
   deleteAllWebSessionsForUser,
   createApiKey,
   findApiKey,
+  findNamedApiKey,
   deleteApiKey,
   deleteApiKeysForUser,
   clearSyncedLibraryForUser,
@@ -31,6 +32,12 @@ import {
   softDeleteSyncedObjects,
   listDeletedSyncedObjects,
   getLibraryBrowserPayload,
+  getStoredFile,
+  createFileUpload,
+  saveUploadBody,
+  registerFileUpload,
+  createFileDownload,
+  takeFileDownload,
   countSyncedObjects,
   createPasswordReset,
   findValidPasswordReset,
@@ -38,6 +45,7 @@ import {
   invalidatePasswordResetsForUser,
   updateUserPassword,
 } from "./portalDb";
+import { authorizeDecision, parseUploadForm, MAX_FILE_BYTES } from "./zfsFlow.mjs";
 import {
   hashPassword,
   verifyPassword,
@@ -573,6 +581,24 @@ function apiKeyFromRequest(request) {
   return request.headers.get("zotero-api-key")?.trim() || "";
 }
 
+const CONNECTOR_KEY_NAME = "Openbentt Connector";
+
+async function handleConnectorKey(request) {
+  const db = await requireDb();
+  const user = await userFromRequest(request, db);
+  if (!user) return json(401, { ok: false, error: "unauthorized" });
+  const ip = clientIp(request);
+  const rl = takeLimit(`connectorkey:${ip}:${user.id}`, 20, 60_000);
+  if (!rl.ok) return portalRateLimited(rl);
+  let row = await findNamedApiKey(db, user.id, CONNECTOR_KEY_NAME);
+  if (!row) {
+    const apiKey = randomApiKey();
+    await createApiKey(db, { key: apiKey, userId: user.id, name: CONNECTOR_KEY_NAME });
+    row = { key: apiKey, user_id: user.id };
+  }
+  return json(200, { ok: true, apiKey: row.key, userId: String(row.user_id) });
+}
+
 async function handleGetKey(request) {
   const ip = clientIp(request);
   const rl = takeLimit(`apikey:${ip}`, 60, 60_000);
@@ -701,26 +727,88 @@ async function authorizeLibraryUser(request, userId) {
 }
 
 /**
- * Attachment file storage is not hosted yet. Stub ZFS endpoints so Sync does not
- * mis-parse item JSON as file metadata (which throws and aborts sync).
+ * Zotero file storage for attachments up to 8 MB. Larger files stay on WebDAV.
  */
-function handleFileStorageStub(request, version) {
+async function handleFileStorage(request, db, userId, objectKey, version) {
   const headers = libraryHeaders(version);
+  const origin = new URL(request.url).origin;
   if (request.method === "GET" || request.method === "HEAD") {
-    // ZFS treats 404 as "no remote file" and continues.
-    return new Response(null, { status: 404, headers });
-  }
-  if (request.method === "POST") {
-    // Pretend the file already exists so desktop skips S3 upload without erroring.
-    return new Response(JSON.stringify({ exists: 1 }), {
-      status: 200,
-      headers,
+    const file = await getStoredFile(db, userId, objectKey);
+    if (!file) return new Response(null, { status: 404, headers });
+    const token = randomToken(24);
+    await createFileDownload(db, userId, objectKey, token);
+    const loc = `${origin}/api/zotero/file-download/${token}`;
+    return new Response(null, {
+      status: 302,
+      headers: {
+        ...headers,
+        Location: loc,
+        "Zotero-File-MD5": file.md5 || "",
+        "Zotero-File-Modification-Time": String(file.mtime || 0),
+        "Zotero-File-Compressed": "No",
+      },
     });
   }
   if (request.method === "DELETE") {
     return new Response(null, { status: 204, headers });
   }
-  return json(405, { error: "Method not allowed" }, headers);
+  if (request.method !== "POST") return json(405, { error: "Method not allowed" }, headers);
+  const text = await request.text();
+  const parsed = parseUploadForm(text);
+  if (parsed.kind === "register") {
+    const row = await registerFileUpload(db, userId, parsed.upload);
+    if (!row) return json(400, { error: "upload missing" }, headers);
+    const next = await bumpLibraryVersion(db, userId);
+    return new Response(null, { status: 204, headers: libraryHeaders(next) });
+  }
+  if (parsed.kind !== "authorize") return json(400, { error: "bad upload" }, headers);
+  const stored = await getStoredFile(db, userId, objectKey);
+  const uploadKey = randomToken(24);
+  const decision = authorizeDecision({
+    storedMd5: stored?.md5 || "",
+    requestMd5: parsed.md5,
+    ifMatch: request.headers.get("if-match") || "",
+    uploadKey,
+    uploadUrl: `${origin}/api/zotero/uploads/${uploadKey}`,
+    filesize: parsed.filesize,
+  });
+  if (decision.status === 200 && decision.json.uploadKey) {
+    await createFileUpload(db, {
+      uploadKey,
+      userId,
+      objectKey,
+      md5: parsed.md5,
+      filename: parsed.filename,
+      mtime: parsed.mtime,
+    });
+  }
+  return new Response(JSON.stringify(decision.json), {
+    status: decision.status,
+    headers: libraryHeaders(version),
+  });
+}
+
+async function handleUploadBody(request, uploadKey) {
+  if (request.method !== "POST") return json(405, { error: "Method not allowed" });
+  const buf = Buffer.from(await request.arrayBuffer());
+  if (buf.length > MAX_FILE_BYTES) return json(413, { error: "file too large" });
+  const saved = await saveUploadBody(await requireDb(), uploadKey, buf.toString("base64"));
+  if (!saved) return json(404, { error: "upload not found" });
+  return new Response(saved.upload_key, { status: 201, headers: { "Cache-Control": "no-store" } });
+}
+
+async function handleFileDownload(token) {
+  const row = await takeFileDownload(await requireDb(), token);
+  if (!row) return json(404, { error: "not_found" });
+  const bytes = Buffer.from(row.body_b64, "base64");
+  return new Response(bytes, {
+    status: 200,
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "Content-Length": String(bytes.length),
+      "Cache-Control": "no-store",
+    },
+  });
 }
 
 /** Full-text index sync stubs (metadata sync must not 404 here). */
@@ -797,7 +885,7 @@ async function handleUserLibrary(request, userId, restPath) {
   }
 
   if (parsed.kind === "file") {
-    return handleFileStorageStub(request, version);
+    return handleFileStorage(request, db, userId, parsed.objectKey, version);
   }
 
   if (parsed.kind === "fulltext") {
@@ -1048,6 +1136,9 @@ export async function handlePortalRequest(request, pathname) {
     if (pathname === "/api/auth/library" && request.method === "GET") {
       return handleAuthLibrary(request);
     }
+    if (pathname === "/api/auth/connector/key" && request.method === "POST") {
+      return handleConnectorKey(request);
+    }
     if (pathname === "/api/auth/library" && request.method === "DELETE") {
       return handleClearLibrary(request);
     }
@@ -1081,6 +1172,14 @@ export async function handlePortalRequest(request, pathname) {
     }
     if (pathname === "/api/zotero/keys/current" && request.method === "DELETE") {
       return handleDeleteKey(request);
+    }
+    const uploadMatch = pathname.match(/^\/api\/zotero\/uploads\/([^/]+)$/);
+    if (uploadMatch && request.method === "POST") {
+      return handleUploadBody(request, decodeURIComponent(uploadMatch[1]));
+    }
+    const downloadMatch = pathname.match(/^\/api\/zotero\/file-download\/([^/]+)$/);
+    if (downloadMatch && request.method === "GET") {
+      return handleFileDownload(decodeURIComponent(downloadMatch[1]));
     }
     const userLib = pathname.match(/^\/api\/zotero\/users\/(\d+)(?:\/(.*))?$/);
     if (

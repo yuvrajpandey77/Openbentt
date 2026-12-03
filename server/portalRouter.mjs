@@ -16,6 +16,7 @@ import {
   deleteAllWebSessionsForUser,
   createApiKey,
   findApiKey,
+  findNamedApiKey,
   deleteApiKey,
   deleteApiKeysForUser,
   clearSyncedLibraryForUser,
@@ -573,6 +574,24 @@ function apiKeyFromRequest(request) {
   return request.headers.get("zotero-api-key")?.trim() || "";
 }
 
+const CONNECTOR_KEY_NAME = "Openbentt Connector";
+
+async function handleConnectorKey(request) {
+  const db = await requireDb();
+  const user = await userFromRequest(request, db);
+  if (!user) return json(401, { ok: false, error: "unauthorized" });
+  const ip = clientIp(request);
+  const rl = takeLimit(`connectorkey:${ip}:${user.id}`, 20, 60_000);
+  if (!rl.ok) return portalRateLimited(rl);
+  let row = await findNamedApiKey(db, user.id, CONNECTOR_KEY_NAME);
+  if (!row) {
+    const apiKey = randomApiKey();
+    await createApiKey(db, { key: apiKey, userId: user.id, name: CONNECTOR_KEY_NAME });
+    row = { key: apiKey, user_id: user.id };
+  }
+  return json(200, { ok: true, apiKey: row.key, userId: String(row.user_id) });
+}
+
 async function handleGetKey(request) {
   const ip = clientIp(request);
   const rl = takeLimit(`apikey:${ip}`, 60, 60_000);
@@ -1047,6 +1066,9 @@ export async function handlePortalRequest(request, pathname) {
     if (pathname === "/api/auth/me" && request.method === "GET") return handleMe(request);
     if (pathname === "/api/auth/library" && request.method === "GET") {
       return handleAuthLibrary(request);
+    }
+    if (pathname === "/api/auth/connector/key" && request.method === "POST") {
+      return handleConnectorKey(request);
     }
     if (pathname === "/api/auth/library" && request.method === "DELETE") {
       return handleClearLibrary(request);

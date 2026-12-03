@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { SyncStatusBadge } from "@/components/sync/SyncStatusBadge";
 import { PortalShell } from "./PortalShell";
 import { applyPageSeo } from "@/lib/seo/pageSeo";
 import {
@@ -35,6 +36,7 @@ export default function AccountPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const desktopOk = params.get("desktop") === "1";
+  const connectBrowser = params.get("connector") === "1";
   const [user, setUser] = useState<PortalUser | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -43,6 +45,8 @@ export default function AccountPage() {
     typeof window !== "undefined" ? panelFromHash(window.location.hash) : "account",
   );
   const [copied, setCopied] = useState(false);
+  const [syncInfo, setSyncInfo] = useState<{ on?: boolean; lastSyncAt?: string | null } | null>(null);
+  const [syncError, setSyncError] = useState("");
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -91,7 +95,33 @@ export default function AccountPage() {
           if (!cancelled) navigate("/login", { replace: true });
           return;
         }
-        if (!cancelled) setUser(me);
+        if (!cancelled) {
+          setUser(me);
+          if (connectBrowser) {
+            const linked = await fetch("/api/auth/connector/key", {
+              method: "POST",
+              credentials: "include",
+            });
+            const keyBody = await linked.json().catch(() => ({}));
+            if (linked.ok && keyBody.apiKey && keyBody.userId) {
+              document.dispatchEvent(
+                new CustomEvent("openbentt-connector-key", {
+                  detail: { apiKey: keyBody.apiKey, userId: keyBody.userId },
+                }),
+              );
+              setNotice("Browser extension connected. Return to the page and save again.");
+              setPanel("sync");
+            } else {
+              setError("Could not connect the browser extension.");
+            }
+          }
+        }
+        const lib = await fetch("/api/auth/library", { credentials: "include" });
+        const body = await lib.json().catch(() => ({}));
+        if (!cancelled) {
+          if (lib.ok && body.library) setSyncInfo(body.library.sync || { on: false });
+          else setSyncError("Could not read sync status.");
+        }
       } catch {
         if (!cancelled) setError("Could not load account.");
       } finally {
@@ -101,7 +131,7 @@ export default function AccountPage() {
     return () => {
       cancelled = true;
     };
-  }, [navigate]);
+  }, [navigate, connectBrowser]);
 
   async function signOut() {
     await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
@@ -272,6 +302,7 @@ export default function AccountPage() {
       {panel === "sync" ? (
         <section className="ob-portal__pane" aria-labelledby="sync-heading">
           <h2 id="sync-heading">Sync &amp; data</h2>
+          <SyncStatusBadge sync={syncInfo} error={syncError} />
           <p className="ob-portal__pane-body">
             Desktop Sync uploads library metadata (titles, authors, collections, notes, tags) to
             Openbentt’s secured cloud database over HTTPS. Data stays private to your account.
@@ -305,6 +336,9 @@ export default function AccountPage() {
             <button type="button" className="ob-portal__btn-secondary" onClick={() => selectPanel("library")}>
               Browse library
             </button>
+            <a className="ob-portal__btn-secondary" href="/openbentt-connector-11.0.2.zip">
+              Download browser extension
+            </a>
           </div>
         </section>
       ) : null}
@@ -490,7 +524,7 @@ export default function AccountPage() {
         <section className="ob-portal__pane" aria-labelledby="download-heading">
           <h2 id="download-heading">Desktop app</h2>
           <p className="ob-portal__pane-body">
-            Openbentt Desktop (Linux) is the Sync client — about 114 MB compressed. Install, sign in,
+            Openbentt Desktop (Linux) is the Sync client — about 114 MB compressed. Install, sign in,
             and sync library metadata to your secured Openbentt account. Updates and bug reports:
             Help → About for version/BuildID, then Support or support@cogerphere.com.
           </p>

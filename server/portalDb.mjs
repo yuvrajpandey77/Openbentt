@@ -343,6 +343,18 @@ export async function createApiKey(databaseUrl, { key, userId, name }) {
   `;
 }
 
+/** @param {string} databaseUrl @param {number|string} userId @param {string} name */
+export async function findNamedApiKey(databaseUrl, userId, name) {
+  const sql = neon(databaseUrl);
+  const rows = await sql`
+    SELECT key, user_id, name FROM portal_api_keys
+    WHERE user_id = ${userId} AND name = ${name}
+    ORDER BY created_at DESC
+    LIMIT 1
+  `;
+  return rows[0] ?? null;
+}
+
 /** @param {string} databaseUrl @param {string} key */
 export async function findApiKey(databaseUrl, key) {
   const sql = neon(databaseUrl);

@@ -150,6 +150,36 @@ const TOPICS: Record<string, Topic> = {
       { label: "Download desktop", to: "/download" },
     ],
   },
+  connector: {
+    title: "Browser connector",
+    summary:
+      "The Openbentt browser extension saves the page you are reading into the desktop library, or into your account when the desktop app is closed.",
+    steps: [
+      "Install the Openbentt extension in Chrome, Edge, or Firefox.",
+      "Leave Openbentt desktop running. The extension talks only to 127.0.0.1 port 23119.",
+      "Click the toolbar button. Choose the collection and add tags in the save popup.",
+      "If the desktop app is not running, use Save to Openbentt account. The item arrives on the desktop at the next sync.",
+    ],
+    related: [
+      { label: "Download desktop", to: "/download" },
+      { label: "Sync overview", to: "/support/sync" },
+      { label: "Account", to: "/account#sync" },
+    ],
+  },
+  "pdf-tools": {
+    title: "PDF tools",
+    summary:
+      "Openbentt reads PDF text with the tools shipped in the desktop app. There is no separate download from another site.",
+    steps: [
+      "Install the desktop app from the Download page.",
+      "Open a PDF in the reader. Text extraction uses the bundled tools.",
+      "If a PDF has no selectable text, it is a scan. Openbentt does not send it to a third-party OCR service.",
+    ],
+    related: [
+      { label: "Download desktop", to: "/download" },
+      { label: "Help home", to: "/support" },
+    ],
+  },
 };
 
 const ALIASES: Record<string, string> = {
@@ -173,6 +203,8 @@ const ALIASES: Record<string, string> = {
   cite: "preferences",
   advanced: "preferences",
   reset: "sync",
+  connector: "connector",
+  "pdf-tools": "pdf-tools",
 };
 
 function resolveTopic(slug?: string): { key: string; topic: Topic } {

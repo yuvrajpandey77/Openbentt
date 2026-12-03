@@ -2928,6 +2928,21 @@
   font-weight: 600;
 }
 
+.ob-sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 0.75rem;
+  font-size: 13px;
+}
+.ob-sync-badge svg { width: 16px; height: 16px; }
+.ob-sync-badge.is-on { color: #3dd68c; }
+.ob-sync-badge.is-off { color: #9a9a9a; }
+.ob-sync-badge.is-err { color: #f07178; }
+.ob-sync-badge.is-busy svg { animation: ob-spin 1s linear infinite; }
+.ob-sync-badge__when { opacity: 0.8; }
+@keyframes ob-spin { to { transform: rotate(360deg); } }
+
 .ob-portal__steps {
   margin: 0 0 1.15rem;
   padding-left: 1.15rem;

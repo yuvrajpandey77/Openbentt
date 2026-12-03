@@ -62,6 +62,37 @@ async function ensureSyncedLibraryTables(sql) {
   `;
   await sql`CREATE INDEX IF NOT EXISTS portal_synced_objects_ver_idx ON portal_synced_objects(user_id, object_type, version)`;
   await sql`CREATE INDEX IF NOT EXISTS portal_synced_objects_type_idx ON portal_synced_objects(user_id, object_type, deleted)`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS portal_files (
+      user_id BIGINT NOT NULL REFERENCES portal_users(id) ON DELETE CASCADE,
+      object_key TEXT NOT NULL,
+      md5 TEXT,
+      filename TEXT,
+      mtime BIGINT,
+      body_b64 TEXT NOT NULL,
+      PRIMARY KEY (user_id, object_key)
+    )
+  `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS portal_file_uploads (
+      upload_key TEXT PRIMARY KEY,
+      user_id BIGINT NOT NULL,
+      object_key TEXT NOT NULL,
+      md5 TEXT,
+      filename TEXT,
+      mtime BIGINT,
+      body_b64 TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS portal_file_downloads (
+      token TEXT PRIMARY KEY,
+      user_id BIGINT NOT NULL,
+      object_key TEXT NOT NULL,
+      expires_at TIMESTAMPTZ NOT NULL
+    )
+  `;
 }
 
 export async function ensurePortalSchema(databaseUrl) {
@@ -341,6 +372,18 @@ export async function createApiKey(databaseUrl, { key, userId, name }) {
     INSERT INTO portal_api_keys (key, user_id, name)
     VALUES (${key}, ${userId}, ${name || "Openbentt Desktop"})
   `;
+}
+
+/** @param {string} databaseUrl @param {number|string} userId @param {string} name */
+export async function findNamedApiKey(databaseUrl, userId, name) {
+  const sql = neon(databaseUrl);
+  const rows = await sql`
+    SELECT key, user_id, name FROM portal_api_keys
+    WHERE user_id = ${userId} AND name = ${name}
+    ORDER BY created_at DESC
+    LIMIT 1
+  `;
+  return rows[0] ?? null;
 }
 
 /** @param {string} databaseUrl @param {string} key */
@@ -651,11 +694,14 @@ export async function listDeletedSyncedObjects(databaseUrl, userId, since = 0) {
  * @param {number|string} userId
  */
 export async function getLibraryBrowserPayload(databaseUrl, userId) {
-  const [collections, items, version] = await Promise.all([
+  const sql = neon(databaseUrl);
+  const [collections, items, versionRows, keyRows] = await Promise.all([
     listSyncedObjects(databaseUrl, userId, "collection"),
     listSyncedObjects(databaseUrl, userId, "item"),
-    getLibraryVersion(databaseUrl, userId),
+    sql`SELECT version, updated_at FROM portal_library_versions WHERE user_id = ${userId} LIMIT 1`,
+    sql`SELECT count(*)::int AS n FROM portal_api_keys WHERE user_id = ${userId}`,
   ]);
+  const version = Number(versionRows[0]?.version ?? 0);
 
   const collectionList = collections.map((row) => {
     const d = row.data || {};
@@ -704,7 +750,76 @@ export async function getLibraryBrowserPayload(databaseUrl, userId) {
 
   return {
     version: Number(version) || 0,
+    sync: {
+      on: Number(keyRows[0]?.n || 0) > 0,
+      lastSyncAt: versionRows[0]?.updated_at || null,
+      version: Number(version) || 0,
+    },
     collections: collectionList,
     items: itemList,
   };
+}
+
+export async function getStoredFile(databaseUrl, userId, objectKey) {
+  const sql = neon(databaseUrl);
+  const rows = await sql`
+    SELECT md5, filename, mtime, body_b64 FROM portal_files
+    WHERE user_id = ${userId} AND object_key = ${objectKey} LIMIT 1
+  `;
+  return rows[0] ?? null;
+}
+
+export async function createFileUpload(databaseUrl, row) {
+  const sql = neon(databaseUrl);
+  await sql`
+    INSERT INTO portal_file_uploads (upload_key, user_id, object_key, md5, filename, mtime)
+    VALUES (${row.uploadKey}, ${row.userId}, ${row.objectKey}, ${row.md5}, ${row.filename}, ${row.mtime})
+  `;
+}
+
+export async function saveUploadBody(databaseUrl, uploadKey, bodyB64) {
+  const sql = neon(databaseUrl);
+  const rows = await sql`
+    UPDATE portal_file_uploads SET body_b64 = ${bodyB64} WHERE upload_key = ${uploadKey}
+    RETURNING upload_key, user_id, object_key, md5, filename, mtime
+  `;
+  return rows[0] ?? null;
+}
+
+export async function registerFileUpload(databaseUrl, userId, uploadKey) {
+  const sql = neon(databaseUrl);
+  const rows = await sql`
+    SELECT user_id, object_key, md5, filename, mtime, body_b64
+    FROM portal_file_uploads WHERE upload_key = ${uploadKey} LIMIT 1
+  `;
+  const row = rows[0];
+  if (!row || String(row.user_id) !== String(userId) || !row.body_b64) return null;
+  await sql`
+    INSERT INTO portal_files (user_id, object_key, md5, filename, mtime, body_b64)
+    VALUES (${row.user_id}, ${row.object_key}, ${row.md5}, ${row.filename}, ${row.mtime}, ${row.body_b64})
+    ON CONFLICT (user_id, object_key) DO UPDATE
+      SET md5 = EXCLUDED.md5, filename = EXCLUDED.filename, mtime = EXCLUDED.mtime, body_b64 = EXCLUDED.body_b64
+  `;
+  await sql`DELETE FROM portal_file_uploads WHERE upload_key = ${uploadKey}`;
+  return row;
+}
+
+export async function createFileDownload(databaseUrl, userId, objectKey, token) {
+  const sql = neon(databaseUrl);
+  await sql`
+    INSERT INTO portal_file_downloads (token, user_id, object_key, expires_at)
+    VALUES (${token}, ${userId}, ${objectKey}, now() + interval '10 minutes')
+  `;
+}
+
+export async function takeFileDownload(databaseUrl, token) {
+  const sql = neon(databaseUrl);
+  const rows = await sql`
+    SELECT d.user_id, d.object_key, f.body_b64, f.md5, f.mtime, f.filename
+    FROM portal_file_downloads d
+    JOIN portal_files f ON f.user_id = d.user_id AND f.object_key = d.object_key
+    WHERE d.token = ${token} AND d.expires_at > now()
+    LIMIT 1
+  `;
+  return rows[0] ?? null;
 }

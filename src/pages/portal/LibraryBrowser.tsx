@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { SyncStatusBadge } from "@/components/sync/SyncStatusBadge";
 
 export type LibraryCollection = {
   key: string;
@@ -30,6 +31,7 @@ type LibraryPayload = {
   version: number;
   collections: LibraryCollection[];
   items: LibraryItem[];
+  sync?: { on?: boolean; lastSyncAt?: string | null; version?: number };
 };
 
 type Props = {
@@ -180,7 +182,7 @@ export function LibraryBrowser({ onOpenSync }: Props) {
         <div className="ob-portal__library-toolbar">
           <div className="ob-portal__library-toolbar-text">
             <h2 id="library-heading">Library</h2>
-            <span className="ob-portal__skel ob-portal__skel--meta" aria-hidden="true" />
+            <SyncStatusBadge loading />
           </div>
           <div className="ob-portal__library-toolbar-actions" aria-hidden="true">
             <span className="ob-portal__skel ob-portal__skel--btn" />
@@ -241,6 +243,7 @@ export function LibraryBrowser({ onOpenSync }: Props) {
     return (
       <section className="ob-portal__pane" aria-labelledby="library-heading">
         <h2 id="library-heading">Library</h2>
+        <SyncStatusBadge error={error} />
         <p className="ob-portal__error">{error}</p>
         <div className="ob-portal__actions">
           <Link to="/login" className="ob-portal__btn-primary">
@@ -257,6 +260,7 @@ export function LibraryBrowser({ onOpenSync }: Props) {
     return (
       <section className="ob-portal__library-empty" aria-labelledby="library-heading">
         <h2 id="library-heading">Your web library</h2>
+        <SyncStatusBadge sync={library?.sync} />
         <p className="ob-portal__pane-body">
           No synced items yet. Sync from Openbentt desktop to upload library metadata to your
           secured Openbentt account, then refresh this page.
@@ -267,7 +271,7 @@ export function LibraryBrowser({ onOpenSync }: Props) {
           <li>Run Sync, then return here to browse titles, creators, and collections.</li>
         </ul>
         <p className="ob-portal__hint">
-          Attachment files stay on your computer — the web library shows metadata only.
+          Files up to 8 MB sync with the library. Larger files can use WebDAV in desktop preferences.
         </p>
         <div className="ob-portal__actions">
           {onOpenSync ? (
@@ -291,6 +295,7 @@ export function LibraryBrowser({ onOpenSync }: Props) {
       <div className="ob-portal__library-toolbar">
         <div className="ob-portal__library-toolbar-text">
           <h2 id="library-heading">Library</h2>
+          <SyncStatusBadge sync={library!.sync} />
           <p className="ob-portal__library-meta">
             Sync version {library!.version}
             <span aria-hidden="true"> · </span>
