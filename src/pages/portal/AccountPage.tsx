@@ -336,7 +336,7 @@ export default function AccountPage() {
             <button type="button" className="ob-portal__btn-secondary" onClick={() => selectPanel("library")}>
               Browse library
             </button>
-            <a className="ob-portal__btn-secondary" href="/openbentt-connector-11.0.2.zip">
+            <a className="ob-portal__btn-secondary" href="/openbentt-connector-11.0.3.zip">
               Download browser extension
             </a>
           </div>
