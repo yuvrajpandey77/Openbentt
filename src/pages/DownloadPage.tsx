@@ -127,11 +127,11 @@ const DownloadPage: React.FC = () => {
               <h2 className="font-hand">Browser extension</h2>
               <span>Chrome, Edge, Brave</span>
             </div>
-            <p className="ov-dl__meta">Openbentt Connector 11.0.3 · saves into the desktop app on this computer</p>
+            <p className="ov-dl__meta">Openbentt Connector 11.0.4 · saves into the desktop app on this computer</p>
             <ul>
               <li>
-                <span>openbentt-connector-11.0.3.zip</span>
-                <a className="ov-dl__dl-btn" href="/openbentt-connector-11.0.3.zip">
+                <span>openbentt-connector-11.0.4.zip</span>
+                <a className="ov-dl__dl-btn" href="/openbentt-connector-11.0.4.zip">
                   Download
                 </a>
               </li>

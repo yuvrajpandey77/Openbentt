@@ -41,7 +41,7 @@ export const releaseNotes: ReleaseNote[] = [
         bullets: [
           "Account and library show Sync on, Sync off, or the sync error",
           "Attachment files up to 8 MB can sync; larger files stay on WebDAV",
-          "Download page includes Openbentt Connector 11.0.3 for Chrome, Edge, and Brave",
+          "Download page includes Openbentt Connector 11.0.4 for Chrome, Edge, and Brave",
           "Connector saves into the desktop app on 127.0.0.1 port 23119",
         ],
       },
