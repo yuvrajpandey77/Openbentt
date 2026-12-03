@@ -6,10 +6,10 @@
 import { GITHUB_REPO } from "@/config/releaseDownloads";
 
 /** Desktop product version (application.ini Version=). */
-export const OPENBENTT_DESKTOP_VERSION = "11.0.1";
+export const OPENBENTT_DESKTOP_VERSION = "11.0.2";
 
 /** Approximate download size shown on marketing/download UI. */
-export const OPENBENTT_DESKTOP_DOWNLOAD_LABEL = "~114 MB compressed · ~710 MB installed";
+export const OPENBENTT_DESKTOP_DOWNLOAD_LABEL = "~120 MB compressed · ~370 MB installed";
 
 const assetName = (version = OPENBENTT_DESKTOP_VERSION) =>
   `Openbentt-${version}-linux-x86_64.tar.zst`;

@@ -20,6 +20,35 @@ export type ReleaseNote = {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "11.0.2",
+    date: "Dec 3, 2026",
+    title: "Openbentt Desktop 11.0.2 · Linux · connector · sync status",
+    summary:
+      "Linux x86_64 desktop 11.0.2 is the current download. Chat shows a loading state while local agents are detected. The portal shows sync status, stores attachment files up to 8 MB, and offers the browser connector.",
+    highlight: "Desktop v11.0.2 · ~120 MB .tar.zst · tag desktop-v11.0.2 · Linux x86_64 only",
+    sections: [
+      {
+        heading: "Desktop 11.0.2",
+        bullets: [
+          "Help → About shows version 11.0.2 on Linux x86_64",
+          "Chat stays on Detecting agents until the first local scan finishes, then loads models in the background",
+          "Sync does not open a connection to stream.zotero.org",
+          "Windows and macOS builds are not in this release",
+        ],
+      },
+      {
+        heading: "Portal and connector",
+        bullets: [
+          "Account and library show Sync on, Sync off, or the sync error",
+          "Attachment files up to 8 MB can sync; larger files stay on WebDAV",
+          "Download page includes Openbentt Connector 11.0.2 for Chrome, Edge, and Brave",
+          "Connector saves into the desktop app on 127.0.0.1 port 23119",
+        ],
+      },
+    ],
+    cta: { label: "Download 11.0.2", to: "/download" },
+  },
+  {
     version: "11.0.1",
     date: "Dec 3, 2026",
     title: "Openbentt Desktop · Sync · portal · Research that stays yours",
@@ -64,8 +93,8 @@ export const releaseNotes: ReleaseNote[] = [
     date: "Nov 27, 2026",
     title: "Legacy Electron lab · overview landing (superseded)",
     summary:
-      "Earlier Electron/AppImage line (v2.6.x). Production download is now Openbentt Desktop 11.0.1 — kept here for history.",
-    highlight: "Historical only — prefer Desktop 11.0.1 for Sync",
+      "Earlier Electron/AppImage line (v2.6.x). Production download is now Openbentt Desktop 11.0.2 — kept here for history.",
+    highlight: "Historical only — prefer Desktop 11.0.2 for Sync",
     sections: [
       {
         heading: "Marketing (at the time)",
@@ -75,7 +104,7 @@ export const releaseNotes: ReleaseNote[] = [
         ],
       },
     ],
-    cta: { label: "Download Desktop 11.0.1", to: "/download" },
+    cta: { label: "Download Desktop 11.0.2", to: "/download" },
   },
   {
     version: "2.6.3",

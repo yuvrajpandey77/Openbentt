@@ -6,7 +6,7 @@ Openbentt is an independent research workspace: a production **Desktop** client 
 
 | | |
 |--|--|
-| **Desktop** | [Openbentt Desktop 11.0.1 (Linux)](https://github.com/yuvrajpandey77/Openbentt/releases/tag/desktop-v11.0.1) |
+| **Desktop** | [Openbentt Desktop 11.0.2 (Linux)](https://github.com/yuvrajpandey77/Openbentt/releases/tag/desktop-v11.0.2) |
 | **Portal** | [openbentt.cogerphere.com](https://openbentt.cogerphere.com) |
 | **Download page** | [openbentt.cogerphere.com/download](https://openbentt.cogerphere.com/download) |
 | **Support** | [support@cogerphere.com](mailto:support@cogerphere.com) · [cogerphere.com/contact](https://cogerphere.com/contact) · [/support](https://openbentt.cogerphere.com/support) |
@@ -33,23 +33,23 @@ Openbentt is **not affiliated with** any third-party citation brand. Desktop is 
 
 ## Download & install
 
-**Current production client:** Openbentt Desktop **11.0.1** · Linux x86_64
+**Current production client:** Openbentt Desktop **11.0.2** · Linux x86_64
 
 | Asset | Approx. size |
 |-------|----------------|
-| `Openbentt-11.0.1-linux-x86_64.tar.zst` | ~114 MB download |
-| Installed tree | ~710 MB on disk |
+| `Openbentt-11.0.2-linux-x86_64.tar.zst` | ~120 MB download |
+| Installed tree | ~370 MB on disk |
 
 ```bash
 # From the GitHub release asset
-tar -I zstd -xf Openbentt-11.0.1-linux-x86_64.tar.zst
+tar -I zstd -xf Openbentt-11.0.2-linux-x86_64.tar.zst
 ./Openbentt/openbentt
 
 # Optional fixed install path
 rsync -a Openbentt/ ~/.local/opt/OpenbenttV1/
 ```
 
-Release: [`desktop-v11.0.1`](https://github.com/yuvrajpandey77/Openbentt/releases/tag/desktop-v11.0.1)  
+Release: [`desktop-v11.0.2`](https://github.com/yuvrajpandey77/Openbentt/releases/tag/desktop-v11.0.2)  
 Source for the client: [`desktop/`](./desktop/) (binaries ship on Releases, not in git).
 
 Windows / macOS Sync desktop builds are not published yet.

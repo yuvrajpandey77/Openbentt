@@ -427,16 +427,16 @@ export const heroPrinciples: HeroPrinciple[] = productCapabilities.slice(0, 5).m
 }));
 
 export const meridianAnnouncement = {
-  eyebrow: "v11.0.1",
+  eyebrow: "v11.0.2",
   title: "Openbentt Desktop · Sync · Research that stays yours",
-  href: "/news#v11-0-1",
+  href: "/news#v11-0-2",
 } as const;
 
 export const latestNews: NewsItem[] = [
   {
-    title: "v11.0.1: Openbentt Desktop — Sync, Backup + Migrate, Chat, portal",
+    title: "v11.0.2: Linux desktop, sync status, browser connector",
     date: "Dec 3, 2026",
-    to: "/news#v11-0-1",
+    to: "/news#v11-0-2",
   },
   {
     title: "Site: “Research that stays yours.” · Openbentt logos · Support mailto",
