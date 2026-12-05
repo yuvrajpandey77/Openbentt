@@ -3,12 +3,18 @@ import { Link } from "react-router-dom";
 import { MarketingShell } from "@/components/marketing/MarketingShell";
 import { useDownloadSignup } from "@/components/marketing/DownloadSignupProvider";
 import {
+  OPENBENTT_CONNECTOR_VERSION,
   OPENBENTT_DESKTOP_DOWNLOAD_LABEL,
   OPENBENTT_DESKTOP_VERSION,
+  connectorZipSitePath,
   desktopLinuxArchiveUrl,
   desktopLinuxSha256Url,
+  desktopMacZipSha256Url,
+  desktopMacZipUrl,
   desktopReleasePageUrl,
   desktopSourceUrl,
+  desktopWindowsZipSha256Url,
+  desktopWindowsZipUrl,
 } from "@/config/desktopRelease";
 import { SUPPORT_EMAIL, CONTACT_PAGE_URL } from "@/lib/feedback";
 import { applyPageSeo, marketingSeo } from "@/lib/seo/pageSeo";
@@ -16,8 +22,14 @@ import { applyPageSeo, marketingSeo } from "@/lib/seo/pageSeo";
 const DownloadPage: React.FC = () => {
   const { requestDownload } = useDownloadSignup();
   const version = OPENBENTT_DESKTOP_VERSION;
-  const archiveUrl = desktopLinuxArchiveUrl(version);
-  const shaUrl = desktopLinuxSha256Url(version);
+  const connectorVersion = OPENBENTT_CONNECTOR_VERSION;
+  const connectorZip = connectorZipSitePath(connectorVersion);
+  const linuxUrl = desktopLinuxArchiveUrl(version);
+  const linuxShaUrl = desktopLinuxSha256Url(version);
+  const windowsUrl = desktopWindowsZipUrl(version);
+  const windowsShaUrl = desktopWindowsZipSha256Url(version);
+  const macUrl = desktopMacZipUrl(version);
+  const macShaUrl = desktopMacZipSha256Url(version);
   const releaseUrl = desktopReleasePageUrl(version);
   const sourceUrl = desktopSourceUrl();
 
@@ -33,8 +45,8 @@ const DownloadPage: React.FC = () => {
             <p className="ov-dl__version">Openbentt Desktop · v{version}</p>
             <h1 className="font-hand">Download</h1>
             <p className="ov-dl__hint">
-              Production Sync desktop for Linux. {OPENBENTT_DESKTOP_DOWNLOAD_LABEL}. Free and open
-              source (AGPLv3).
+              Production Sync desktop for Linux, Windows, and macOS. {OPENBENTT_DESKTOP_DOWNLOAD_LABEL}.
+              Free and open source (AGPLv3).
             </p>
           </header>
 
@@ -47,13 +59,13 @@ const DownloadPage: React.FC = () => {
             <ul>
               <li>
                 <span>Openbentt-{version}-linux-x86_64.tar.zst</span>
-                {archiveUrl ? (
+                {linuxUrl ? (
                   <button
                     type="button"
                     className="ov-dl__dl-btn"
                     onClick={() =>
                       requestDownload({
-                        href: archiveUrl,
+                        href: linuxUrl,
                         assetId: "desktop_linux_zst",
                         platform: "linux",
                         version,
@@ -67,10 +79,90 @@ const DownloadPage: React.FC = () => {
                   <span className="ov-dl__soon">Unavailable</span>
                 )}
               </li>
-              {shaUrl ? (
+              {linuxShaUrl ? (
                 <li>
                   <span>SHA-256 checksum</span>
-                  <a className="ov-dl__dl-btn" href={shaUrl} target="_blank" rel="noreferrer">
+                  <a className="ov-dl__dl-btn" href={linuxShaUrl} target="_blank" rel="noreferrer">
+                    Verify
+                  </a>
+                </li>
+              ) : null}
+            </ul>
+          </article>
+
+          <article className="ov-dl__card" style={{ maxWidth: "36rem", marginBottom: "2rem" }}>
+            <div className="ov-dl__card-top">
+              <h2 className="font-hand">Windows</h2>
+              <span>x86_64</span>
+            </div>
+            <p className="ov-dl__meta">Zip archive · unpack and run openbentt.exe</p>
+            <ul>
+              <li>
+                <span>Openbentt-{version}-windows-x86_64.zip</span>
+                {windowsUrl ? (
+                  <button
+                    type="button"
+                    className="ov-dl__dl-btn"
+                    onClick={() =>
+                      requestDownload({
+                        href: windowsUrl,
+                        assetId: "desktop_windows_zip",
+                        platform: "windows",
+                        version,
+                        source: "download_page",
+                      })
+                    }
+                  >
+                    Download
+                  </button>
+                ) : (
+                  <span className="ov-dl__soon">Unavailable</span>
+                )}
+              </li>
+              {windowsShaUrl ? (
+                <li>
+                  <span>SHA-256 checksum</span>
+                  <a className="ov-dl__dl-btn" href={windowsShaUrl} target="_blank" rel="noreferrer">
+                    Verify
+                  </a>
+                </li>
+              ) : null}
+            </ul>
+          </article>
+
+          <article className="ov-dl__card" style={{ maxWidth: "36rem", marginBottom: "2rem" }}>
+            <div className="ov-dl__card-top">
+              <h2 className="font-hand">macOS</h2>
+              <span>universal</span>
+            </div>
+            <p className="ov-dl__meta">Zip archive · Openbentt.app in the folder</p>
+            <ul>
+              <li>
+                <span>Openbentt-{version}-macos.zip</span>
+                {macUrl ? (
+                  <button
+                    type="button"
+                    className="ov-dl__dl-btn"
+                    onClick={() =>
+                      requestDownload({
+                        href: macUrl,
+                        assetId: "desktop_mac_zip",
+                        platform: "mac",
+                        version,
+                        source: "download_page",
+                      })
+                    }
+                  >
+                    Download
+                  </button>
+                ) : (
+                  <span className="ov-dl__soon">Unavailable</span>
+                )}
+              </li>
+              {macShaUrl ? (
+                <li>
+                  <span>SHA-256 checksum</span>
+                  <a className="ov-dl__dl-btn" href={macShaUrl} target="_blank" rel="noreferrer">
                     Verify
                   </a>
                 </li>
@@ -80,7 +172,7 @@ const DownloadPage: React.FC = () => {
 
           <section className="ov-dl__hint" style={{ maxWidth: "40rem", marginBottom: "2rem" }}>
             <h2 className="font-hand" style={{ fontSize: "1.25rem", marginBottom: "0.5rem" }}>
-              Install
+              Install (Linux)
             </h2>
             <pre
               style={{
@@ -127,11 +219,13 @@ const DownloadPage: React.FC = () => {
               <h2 className="font-hand">Browser extension</h2>
               <span>Chrome, Edge, Brave</span>
             </div>
-            <p className="ov-dl__meta">Openbentt Connector 11.0.5 · saves into the desktop app on this computer</p>
+            <p className="ov-dl__meta">
+              Openbentt Connector {connectorVersion} · saves into the desktop app on this computer
+            </p>
             <ul>
               <li>
-                <span>openbentt-connector-11.0.5.zip</span>
-                <a className="ov-dl__dl-btn" href="/openbentt-connector-11.0.5.zip">
+                <span>openbentt-connector-{connectorVersion}.zip</span>
+                <a className="ov-dl__dl-btn" href={connectorZip}>
                   Download
                 </a>
               </li>
@@ -144,8 +238,8 @@ const DownloadPage: React.FC = () => {
           </article>
 
           <p className="ov-dl__hint" style={{ maxWidth: "40rem" }}>
-            Windows and macOS builds of this Sync desktop are not published yet. Source for the
-            Linux client:{" "}
+            .tar.zst archives for Windows and macOS are on the GitHub release. Source for the Sync
+            client:{" "}
             {sourceUrl ? (
               <a href={sourceUrl} target="_blank" rel="noreferrer">
                 github.com/…/desktop

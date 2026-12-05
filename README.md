@@ -6,7 +6,7 @@ Openbentt is an independent research workspace: a production **Desktop** client 
 
 | | |
 |--|--|
-| **Desktop** | [Openbentt Desktop 11.0.2 (Linux)](https://github.com/yuvrajpandey77/Openbentt/releases/tag/desktop-v11.0.2) |
+| **Desktop** | [Openbentt Desktop 11.0.6](https://github.com/yuvrajpandey77/Openbentt/releases/tag/desktop-v11.0.6) |
 | **Portal** | [openbentt.cogerphere.com](https://openbentt.cogerphere.com) |
 | **Download page** | [openbentt.cogerphere.com/download](https://openbentt.cogerphere.com/download) |
 | **Support** | [support@cogerphere.com](mailto:support@cogerphere.com) · [cogerphere.com/contact](https://cogerphere.com/contact) · [/support](https://openbentt.cogerphere.com/support) |
@@ -33,26 +33,27 @@ Openbentt is **not affiliated with** any third-party citation brand. Desktop is 
 
 ## Download & install
 
-**Current production client:** Openbentt Desktop **11.0.2** · Linux x86_64
+**Current production client:** Openbentt Desktop **11.0.6** · Linux x86_64 · Windows x86_64 · macOS
 
 | Asset | Approx. size |
 |-------|----------------|
-| `Openbentt-11.0.2-linux-x86_64.tar.zst` | ~120 MB download |
-| Installed tree | ~370 MB on disk |
+| `Openbentt-11.0.6-linux-x86_64.tar.zst` | ~132 MB download |
+| `Openbentt-11.0.6-windows-x86_64.zip` | ~183 MB download |
+| `Openbentt-11.0.6-macos.zip` | ~246 MB download |
+| Installed tree (Linux) | ~370 MB on disk |
 
 ```bash
-# From the GitHub release asset
-tar -I zstd -xf Openbentt-11.0.2-linux-x86_64.tar.zst
+# Linux — from the GitHub release asset
+tar -I zstd -xf Openbentt-11.0.6-linux-x86_64.tar.zst
 ./Openbentt/openbentt
 
 # Optional fixed install path
 rsync -a Openbentt/ ~/.local/opt/OpenbenttV1/
 ```
 
-Release: [`desktop-v11.0.2`](https://github.com/yuvrajpandey77/Openbentt/releases/tag/desktop-v11.0.2)  
+Release: [`desktop-v11.0.6`](https://github.com/yuvrajpandey77/Openbentt/releases/tag/desktop-v11.0.6)  
+Browser connector: `public/openbentt-connector-11.0.6.zip` (also on the site at `/openbentt-connector-11.0.6.zip`).  
 Source for the client: [`desktop/`](./desktop/) (binaries ship on Releases, not in git).
-
-Windows / macOS Sync desktop builds are not published yet.
 
 ---
 

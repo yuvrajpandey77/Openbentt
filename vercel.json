@@ -41,7 +41,7 @@
       "destination": "/web-library/index.html"
     },
     {
-      "source": "/((?!api/|assets/|static/|web-library/).*)",
+      "source": "/((?!api/|assets/|static/|web-library/|openbentt-connector-).*)",
       "destination": "/index.html"
     }
   ],

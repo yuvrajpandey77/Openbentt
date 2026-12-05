@@ -65,19 +65,19 @@ export const marketingSeo = {
   home: {
     title: "Openbentt | Research that stays yours",
     description:
-      "Openbentt Desktop for Linux and a web portal for your account. Library, Sync, and local AI — files stay yours.",
+      "Openbentt Desktop for Linux, Windows, and macOS plus a web portal for your account. Library, Sync, and local AI — files stay yours.",
     path: "/",
   },
   download: {
-    title: "Download Openbentt Desktop — Linux Sync client",
+    title: "Download Openbentt Desktop — Linux, Windows, macOS",
     description:
-      "Download Openbentt Desktop for Linux (compressed ~114 MB). Sync your library to Openbentt’s secured database. AGPLv3.",
+      "Download Openbentt Desktop 11.0.6 for Linux, Windows, and macOS. Sync your library to Openbentt’s secured database. AGPLv3.",
     path: "/download",
   },
   news: {
-    title: "News & releases — Openbentt Desktop 11.0.2",
+    title: "News & releases — Openbentt Desktop 11.0.6",
     description:
-      "Openbentt Desktop 11.0.2 for Linux, sync status, browser connector, and download links.",
+      "Openbentt Desktop 11.0.6 for Linux, Windows, and macOS, sync status, browser connector, and download links.",
     path: "/news",
   },
   privacy: {

@@ -427,12 +427,17 @@ export const heroPrinciples: HeroPrinciple[] = productCapabilities.slice(0, 5).m
 }));
 
 export const meridianAnnouncement = {
-  eyebrow: "v11.0.2",
+  eyebrow: "v11.0.6",
   title: "Openbentt Desktop · Sync · Research that stays yours",
-  href: "/news#v11-0-2",
+  href: "/news#v11-0-6",
 } as const;
 
 export const latestNews: NewsItem[] = [
+  {
+    title: "v11.0.6: Linux, Windows, macOS desktop + Connector 11.0.6",
+    date: "Dec 6, 2026",
+    to: "/news#v11-0-6",
+  },
   {
     title: "v11.0.2: Linux desktop, sync status, browser connector",
     date: "Dec 3, 2026",

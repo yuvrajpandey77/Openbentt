@@ -20,6 +20,34 @@ export type ReleaseNote = {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "11.0.6",
+    date: "Dec 6, 2026",
+    title: "Openbentt Desktop 11.0.6 · Linux · Windows · macOS",
+    summary:
+      "Openbentt Desktop 11.0.6 ships for Linux x86_64, Windows x86_64, and macOS. The portal download page points at GitHub release desktop-v11.0.6, and the Openbentt Connector 11.0.6 zip is served from the site.",
+    highlight:
+      "Desktop v11.0.6 · tag desktop-v11.0.6 · Linux / Windows / macOS · Connector 11.0.6",
+    sections: [
+      {
+        heading: "Desktop 11.0.6",
+        bullets: [
+          "Help → About shows version 11.0.6 on Linux, Windows, and macOS",
+          "GitHub assets: Openbentt-11.0.6-linux-x86_64.tar.zst, -windows-x86_64.zip, -macos.zip (+ .tar.zst on the release)",
+          "SHA-256 sidecar files on the release for verification",
+        ],
+      },
+      {
+        heading: "Portal and connector",
+        bullets: [
+          "Download page lists all three desktop platforms with GitHub direct links",
+          "openbentt-connector-11.0.6.zip hosted at openbentt.cogerphere.com for Chrome, Edge, and Brave",
+          "Account page connector download matches 11.0.6",
+        ],
+      },
+    ],
+    cta: { label: "Download 11.0.6", to: "/download" },
+  },
+  {
     version: "11.0.2",
     date: "Dec 3, 2026",
     title: "Openbentt Desktop 11.0.2 · Linux · connector · sync status",
@@ -93,8 +121,8 @@ export const releaseNotes: ReleaseNote[] = [
     date: "Nov 27, 2026",
     title: "Legacy Electron lab · overview landing (superseded)",
     summary:
-      "Earlier Electron/AppImage line (v2.6.x). Production download is now Openbentt Desktop 11.0.2 — kept here for history.",
-    highlight: "Historical only — prefer Desktop 11.0.2 for Sync",
+      "Earlier Electron/AppImage line (v2.6.x). Production download is now Openbentt Desktop 11.0.6 — kept here for history.",
+    highlight: "Historical only — prefer Desktop 11.0.6 for Sync",
     sections: [
       {
         heading: "Marketing (at the time)",
@@ -104,7 +132,7 @@ export const releaseNotes: ReleaseNote[] = [
         ],
       },
     ],
-    cta: { label: "Download Desktop 11.0.2", to: "/download" },
+    cta: { label: "Download Desktop 11.0.6", to: "/download" },
   },
   {
     version: "2.6.3",
