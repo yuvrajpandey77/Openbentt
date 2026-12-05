@@ -1,10 +1,7 @@
-import { runPortalNode, portalNodeConfig } from "../_lib/runPortalNode";
+export const config = { runtime: "edge", maxDuration: 30 };
 
-export const config = portalNodeConfig;
+import { handlePortalRequest } from "../_lib/portalRouter";
 
-export default async function handler(
-  req: import("node:http").IncomingMessage,
-  res: import("node:http").ServerResponse,
-) {
-  return runPortalNode(req, res, "/api/auth/web-library-config", "[api/auth/web-library-config]");
+export default async function handler(request: Request): Promise<Response> {
+  return handlePortalRequest(request, "/api/auth/web-library-config");
 }
