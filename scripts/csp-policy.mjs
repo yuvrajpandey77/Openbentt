@@ -50,9 +50,10 @@ export const CSP_DIRECTIVES = [
   // pdf.js worker (bundled file), research embedding worker (bundled), and
   // onnxruntime blob workers.
   "worker-src 'self' blob:",
-  // No iframes, plugins, or frames are used anywhere in src/ (verified).
-  "child-src 'none'",
-  "frame-src 'none'",
+  // Account Library embeds same-origin `/web-library/index.html` (OpenbenttWebLibrary).
+  // Keep object-src locked; do not open third-party frames.
+  "child-src 'self'",
+  "frame-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   // SetupPage/Settings forms use JS onSubmit handlers only (no cross-origin posts).
