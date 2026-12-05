@@ -9,7 +9,39 @@
       "destination": "/api/zotero-gateway?ob_path=$1"
     },
     {
-      "source": "/((?!api/|assets/).*)",
+      "source": "/groups/:groupId/:slug/(.*)",
+      "destination": "/web-library/index.html"
+    },
+    {
+      "source": "/:userSlug/library",
+      "destination": "/web-library/index.html"
+    },
+    {
+      "source": "/:userSlug/collections/(.*)",
+      "destination": "/web-library/index.html"
+    },
+    {
+      "source": "/:userSlug/items/(.*)",
+      "destination": "/web-library/index.html"
+    },
+    {
+      "source": "/:userSlug/search/(.*)",
+      "destination": "/web-library/index.html"
+    },
+    {
+      "source": "/:userSlug/tags/(.*)",
+      "destination": "/web-library/index.html"
+    },
+    {
+      "source": "/:userSlug/trash/(.*)",
+      "destination": "/web-library/index.html"
+    },
+    {
+      "source": "/:userSlug/publications/(.*)",
+      "destination": "/web-library/index.html"
+    },
+    {
+      "source": "/((?!api/|assets/|static/|web-library/).*)",
       "destination": "/index.html"
     }
   ],

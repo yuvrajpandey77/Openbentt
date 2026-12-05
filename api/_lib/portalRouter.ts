@@ -602,6 +602,34 @@ function normalizePortalPathname(pathname) {
   return pathname;
 }
 
+/** Proxy public Zotero schema/template GETs for the web library SPA. */
+async function proxyZoteroMeta(request, metaPath) {
+  const incoming = new URL(request.url);
+  const upstream = new URL(`https://api.zotero.org${metaPath}`);
+  incoming.searchParams.forEach((value, key) => {
+    upstream.searchParams.set(key, value);
+  });
+  try {
+    const res = await fetch(upstream.toString(), {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        "Zotero-API-Version": "3",
+      },
+    });
+    const body = await res.arrayBuffer();
+    const headers = new Headers();
+    const ct = res.headers.get("content-type");
+    if (ct) headers.set("Content-Type", ct);
+    headers.set("Cache-Control", "public, max-age=86400");
+    headers.set("Access-Control-Allow-Origin", "*");
+    return new Response(body, { status: res.status, headers });
+  } catch (err) {
+    console.error("[portal] meta proxy failed", err);
+    return json(502, { ok: false, error: "meta_upstream_unavailable" });
+  }
+}
+
 const CONNECTOR_KEY_NAME = "Openbentt Connector";
 const WEB_LIBRARY_KEY_NAME = "Openbentt Web Library";
 
@@ -1111,7 +1139,11 @@ async function handleUserLibrary(request, userId, restPath) {
 
   if (request.method === "POST" || request.method === "PATCH") {
     const payload = await readJson(request, 2_000_000);
-    const objects = Array.isArray(payload) ? payload : [payload];
+    let objects = Array.isArray(payload) ? payload : [payload];
+    // Single-object PATCH/POST under /items/KEY injects the path key when omitted.
+    if (parsed.objectKey && objects.length === 1 && !String(objects[0]?.key || "").trim()) {
+      objects = [{ ...objects[0], key: parsed.objectKey }];
+    }
     if (objects.length > SYNC_WRITE_BATCH_MAX) {
       return new Response(
         JSON.stringify({
@@ -1267,6 +1299,22 @@ export async function handlePortalRequest(request, pathname) {
     if (pathname === "/api/zotero/keys/current" && request.method === "DELETE") {
       return handleDeleteKey(request);
     }
+
+    // Public metadata used by the web library (templates / field lists).
+    // Served from api.zotero.org so item schema stays current without vendoring.
+    if (
+      (request.method === "GET" || request.method === "HEAD") &&
+      (pathname === "/api/zotero/items/new" ||
+        pathname === "/api/zotero/itemTypes" ||
+        pathname === "/api/zotero/itemTypeFields" ||
+        pathname === "/api/zotero/itemFields" ||
+        pathname === "/api/zotero/itemTypeCreatorTypes" ||
+        pathname === "/api/zotero/creatorFields" ||
+        pathname === "/api/zotero/schema")
+    ) {
+      return proxyZoteroMeta(request, pathname.replace(/^\/api\/zotero/, ""));
+    }
+
     const uploadMatch = pathname.match(/^\/api\/zotero\/uploads\/([^/]+)$/);
     if (uploadMatch && request.method === "POST") {
       return handleUploadBody(request, decodeURIComponent(uploadMatch[1]));

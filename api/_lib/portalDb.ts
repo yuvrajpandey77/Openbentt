@@ -565,12 +565,36 @@ export async function listSyncedObjects(databaseUrl, userId, objectType, opts = 
   return rows;
 }
 
+/** Zotero-compatible 8-char object key (A–Z / 2–9). */
+export function randomObjectKey() {
+  const alphabet = "23456789ABCDEFGHIJKLMNPQRSTUVWXYZ";
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  let out = "";
+  for (let i = 0; i < 8; i++) out += alphabet[bytes[i] % alphabet.length];
+  return out;
+}
+
+function asObjectData(value) {
+  if (!value) return {};
+  if (typeof value === "string") {
+    try {
+      const parsed = JSON.parse(value);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+
 /**
  * Upsert uploaded objects; returns { version, results } in Zotero write-response shape.
+ * Missing keys are generated (web library posts templates without keys). Existing rows
+ * are merged so partial POSTs/PATCHes do not wipe fields.
  * @param {string} databaseUrl
  * @param {number|string} userId
  * @param {string} objectType
- * @param {object[]} objects - uploaded JSON bodies (must include `key`)
+ * @param {object[]} objects - uploaded JSON bodies
  * @param {{ username?: string, displayName?: string }} [meta]
  */
 export async function upsertSyncedObjects(databaseUrl, userId, objectType, objects, meta = {}) {
@@ -581,14 +605,30 @@ export async function upsertSyncedObjects(databaseUrl, userId, objectType, objec
   const failed = {};
   const success = {};
 
+  const incomingKeys = objects
+    .map((o) => String(o?.key || "").trim())
+    .filter((k) => /^[A-Z0-9]{8}$/i.test(k));
+  const existingRows = incomingKeys.length
+    ? await listSyncedObjects(databaseUrl, userId, objectType, {
+        keys: incomingKeys,
+        includeDeleted: true,
+      })
+    : [];
+  const existingByKey = new Map(
+    existingRows.map((row) => [String(row.object_key).toUpperCase(), row]),
+  );
+
   for (let i = 0; i < objects.length; i++) {
     const raw = objects[i] || {};
-    const key = String(raw.key || "").trim();
-    if (!/^[A-Z0-9]{8}$/i.test(key)) {
+    let key = String(raw.key || "").trim();
+    if (!key) {
+      key = randomObjectKey();
+    } else if (!/^[A-Z0-9]{8}$/i.test(key)) {
       failed[String(i)] = { code: 400, message: "Invalid object key" };
       continue;
     }
-    const data = { ...raw, key, version };
+    const prev = asObjectData(existingByKey.get(key.toUpperCase())?.data);
+    const data = { ...prev, ...raw, key, version };
     try {
       await sql`
         INSERT INTO portal_synced_objects (user_id, object_type, object_key, version, data, deleted, updated_at)
@@ -621,6 +661,7 @@ export async function upsertSyncedObjects(databaseUrl, userId, objectType, objec
       };
       successful[String(i)] = envelope;
       success[String(i)] = key;
+      existingByKey.set(key.toUpperCase(), { object_key: key, data });
     } catch (err) {
       failed[String(i)] = {
         code: 500,
