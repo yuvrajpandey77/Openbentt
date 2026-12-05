@@ -40,7 +40,9 @@ const NotFound = () => {
   }, [location.pathname, alias]);
 
   if (alias) {
-    return <Navigate to={alias} replace />;
+    const clean = location.pathname.replace(/\/+$/, "") || "/";
+    const hash = clean === "/library" ? "#library" : "";
+    return <Navigate to={`${alias}${hash}`} replace />;
   }
 
   return (

@@ -190,6 +190,10 @@ const App = () => (
                       }
                     />
                     <Route
+                      path="/library"
+                      element={<Navigate to="/account#library" replace />}
+                    />
+                    <Route
                       path="/account"
                       element={
                         <FeatureErrorBoundary feature="account">
@@ -197,6 +201,7 @@ const App = () => (
                         </FeatureErrorBoundary>
                       }
                     />
+                    {/* Do not add path="/account/" → Navigate to #library: it loops with /account and blanks the portal. */}
                     <Route
                       path="/support"
                       element={

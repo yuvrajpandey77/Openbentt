@@ -25,7 +25,8 @@ export type PortalPanel = (typeof PORTAL_PANELS)[number];
 
 export function panelFromHash(hash: string): PortalPanel {
   const id = hash.replace(/^#/, "").trim().toLowerCase();
-  return (PORTAL_PANELS as readonly string[]).includes(id) ? (id as PortalPanel) : "account";
+  if (!id) return "library";
+  return (PORTAL_PANELS as readonly string[]).includes(id) ? (id as PortalPanel) : "library";
 }
 
 export const SYNC_INSTRUCTIONS = [

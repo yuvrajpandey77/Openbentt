@@ -75,3 +75,6 @@ paper-orchestra-main/**/__pycache__/
 paper-orchestra-main/paper_output_*/
 paper-orchestra-main/.env
 paper-orchestrator-main/
+
+# Web-library source tree (AGPL). Ship built assets via public/web-library + public/static/web-library.
+vendor/

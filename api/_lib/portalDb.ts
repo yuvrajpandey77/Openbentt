@@ -522,13 +522,14 @@ export async function countSyncedObjects(databaseUrl, userId) {
  * @param {string} databaseUrl
  * @param {number|string} userId
  * @param {string} objectType - item | collection | search | tag
- * @param {{ since?: number, keys?: string[], includeDeleted?: boolean }} [opts]
+ * @param {{ since?: number, keys?: string[], includeDeleted?: boolean, fullList?: boolean }} [opts]
  */
 export async function listSyncedObjects(databaseUrl, userId, objectType, opts = {}) {
   const sql = neon(databaseUrl);
   const since = Number(opts.since || 0) || 0;
   const keys = Array.isArray(opts.keys) ? opts.keys.filter(Boolean) : null;
   const includeDeleted = !!opts.includeDeleted;
+  const fullList = !!opts.fullList;
 
   if (keys && keys.length) {
     const rows = await sql`
@@ -543,15 +544,24 @@ export async function listSyncedObjects(databaseUrl, userId, objectType, opts = 
     return rows;
   }
 
-  const rows = await sql`
-    SELECT object_key, version, data, deleted
-    FROM portal_synced_objects
-    WHERE user_id = ${userId}
-      AND object_type = ${objectType}
-      AND version > ${since}
-      AND (${includeDeleted} OR deleted = false)
-    ORDER BY object_key
-  `;
+  const rows = fullList
+    ? await sql`
+        SELECT object_key, version, data, deleted
+        FROM portal_synced_objects
+        WHERE user_id = ${userId}
+          AND object_type = ${objectType}
+          AND (${includeDeleted} OR deleted = false)
+        ORDER BY object_key
+      `
+    : await sql`
+        SELECT object_key, version, data, deleted
+        FROM portal_synced_objects
+        WHERE user_id = ${userId}
+          AND object_type = ${objectType}
+          AND version > ${since}
+          AND (${includeDeleted} OR deleted = false)
+        ORDER BY object_key
+      `;
   return rows;
 }
 

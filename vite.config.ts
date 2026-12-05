@@ -38,7 +38,7 @@ loadLocalEnvFiles();
 /**
  * Local API routes for `vite` / `vite preview`:
  * - /api/download-signup (Edge handler)
- * - /api/auth/* and /api/zotero/* (portal + desktop sync login)
+ * - /api/auth/*, /api/sync/*, and /api/zotero/* (portal + desktop sync login)
  */
 function openbenttApiDevPlugin(): Plugin {
   const mount = (middlewares: Connect.Server) => {
@@ -46,7 +46,9 @@ function openbenttApiDevPlugin(): Plugin {
       const pathname = req.url?.split("?")[0] ?? "";
       const isDownload = pathname === "/api/download-signup";
       const isPortal =
-        pathname.startsWith("/api/auth/") || pathname.startsWith("/api/zotero/");
+        pathname.startsWith("/api/auth/") ||
+        pathname.startsWith("/api/zotero/") ||
+        pathname.startsWith("/api/sync/");
       if (!isDownload && !isPortal) return next();
 
       try {

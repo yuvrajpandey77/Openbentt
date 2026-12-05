@@ -1,0 +1,49 @@
+.openbentt-wl,
+.openbentt-wle {
+  --accent-blue: #0078d4;
+  --accent-blue10: #0078d41a;
+  --accent-blue30: #0078d44d;
+  --accent-blue50: #0078d480;
+  --color-background: #1e1e1e;
+  --color-tabbar: #181818;
+  --color-toolbar: #252526;
+  --color-sidepane: #252526;
+}
+
+.navbar-brand-openbentt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--fill-primary);
+  font-weight: 600;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.navbar-brand-openbentt__mark {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 0.25rem;
+  background: linear-gradient(135deg, #0078d4, #00a2ff);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1215686275) inset;
+}
+
+.navbar-brand-openbentt__text {
+  line-height: 1;
+}
+
+.openbentt-loading-spinner {
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid rgba(255, 255, 255, 0.1215686275);
+  border-top-color: #0078d4;
+  border-radius: 50%;
+  animation: ob-wl-spin 0.85s linear infinite;
+}
+
+@keyframes ob-wl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

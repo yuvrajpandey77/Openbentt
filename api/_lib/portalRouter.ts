@@ -68,6 +68,15 @@ import {
   deleteAccountSchema,
 } from "./portalSchemas";
 import { sendPasswordResetEmail } from "./portalMail";
+import {
+  parseLibrarySubpath,
+  itemMatchesScope,
+  itemMatchesQuery,
+  paginateSlice,
+  aggregateTagsFromItems,
+  countChildItems,
+  withTotalResults,
+} from "./portalLibraryRead";
 
 const COOKIE = "ob_session";
 const SESSION_DAYS = 14;
@@ -578,10 +587,23 @@ function apiKeyFromRequest(request) {
   const auth = request.headers.get("authorization") || "";
   const m = auth.match(/^Bearer\s+(.+)$/i);
   if (m) return m[1].trim();
-  return request.headers.get("zotero-api-key")?.trim() || "";
+  return (
+    request.headers.get("openbentt-api-key")?.trim() ||
+    request.headers.get("zotero-api-key")?.trim() ||
+    ""
+  );
+}
+
+/** Map branded web sync paths to the desktop-compatible router surface. */
+function normalizePortalPathname(pathname) {
+  if (pathname === "/api/sync" || pathname.startsWith("/api/sync/")) {
+    return pathname.replace(/^\/api\/sync/, "/api/zotero");
+  }
+  return pathname;
 }
 
 const CONNECTOR_KEY_NAME = "Openbentt Connector";
+const WEB_LIBRARY_KEY_NAME = "Openbentt Web Library";
 
 async function handleConnectorKey(request) {
   const db = await requireDb();
@@ -597,6 +619,58 @@ async function handleConnectorKey(request) {
     row = { key: apiKey, user_id: user.id };
   }
   return json(200, { ok: true, apiKey: row.key, userId: String(row.user_id) });
+}
+
+/** Session-gated config for the Openbentt web library shell (userId + API key). */
+async function handleWebLibraryConfig(request) {
+  const db = await requireDb();
+  const user = await userFromRequest(request, db);
+  if (!user) return json(401, { ok: false, error: "unauthorized" });
+  const ip = clientIp(request);
+  const rl = takeLimit(`weblibcfg:${ip}:${user.id}`, 30, 60_000);
+  if (!rl.ok) return portalRateLimited(rl);
+  let row = await findNamedApiKey(db, user.id, WEB_LIBRARY_KEY_NAME);
+  if (!row) {
+    const apiKey = randomApiKey();
+    await createApiKey(db, { key: apiKey, userId: user.id, name: WEB_LIBRARY_KEY_NAME });
+    row = { key: apiKey, user_id: user.id };
+  }
+  const origin = publicOrigin(request);
+  let syncAuthority = "127.0.0.1:8080/api/sync";
+  try {
+    const o = new URL(origin);
+    syncAuthority = `${o.host}/api/sync`;
+  } catch {
+  /* keep default for tests */
+  }
+  const slug = String(user.username || user.display_name || user.id)
+    .trim()
+    .replace(/[^a-z0-9_-]+/gi, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 64);
+  const config = {
+    apiKey: row.key,
+    userId: String(row.user_id),
+    userSlug: slug || String(user.id),
+    libraries: { includeMyLibrary: true, includeUserGroups: false, include: [] },
+    apiConfig: {
+      apiAuthorityPart: syncAuthority,
+      apiScheme: (() => {
+        try {
+          return new URL(origin).protocol.replace(":", "");
+        } catch {
+          return "http";
+        }
+      })(),
+      retry: 2,
+    },
+    websiteUrl: `${origin.replace(/\/$/, "")}/`,
+    streamingApiUrl: "",
+    isRecognizerAvailable: false,
+    menus: { desktop: [], mobile: [] },
+    containterClassName: "openbentt-wl",
+  };
+  return json(200, { ok: true, config });
 }
 
 async function handleGetKey(request) {
@@ -639,67 +713,7 @@ function libraryHeaders(version, extra = {}) {
   };
 }
 
-function parseObjectTypeFromPath(restPath) {
-  const top = String(restPath || "").split("/")[0].split("?")[0];
-  if (top === "items") return "item";
-  if (top === "collections") return "collection";
-  if (top === "searches") return "search";
-  if (top === "tags") return "tag";
-  return null;
-}
-
-/**
- * Parse Zotero-style library subpaths used by desktop Sync + ZFS file sync.
- * Critical: `/items/{key}/file` must NOT be treated as a normal item list/write.
- */
-function parseLibrarySubpath(restPath) {
-  const parts = String(restPath || "")
-    .split("?")[0]
-    .replace(/^\/+|\/+$/g, "")
-    .split("/")
-    .filter(Boolean);
-  const top = parts[0] || "";
-  if (!top) return { kind: "root" };
-  if (top === "deleted") return { kind: "deleted" };
-  if (top === "settings") return { kind: "settings" };
-  if (top === "groups") return { kind: "groups" };
-  if (top === "publications") return { kind: "publications" };
-  if (top === "fulltext") return { kind: "fulltext" };
-
-  const typeMap = {
-    items: "item",
-    collections: "collection",
-    searches: "search",
-    tags: "tag",
-  };
-  const objectType = typeMap[top];
-  if (!objectType) return { kind: "unknown" };
-
-  if (parts[1] === "top") {
-    return { kind: "objects", objectType, topOnly: true };
-  }
-
-  if (parts.length >= 2 && /^[A-Z0-9]{8}$/i.test(parts[1])) {
-    const objectKey = parts[1];
-    const sub = parts[2] || "";
-    if (sub === "file") return { kind: "file", objectType, objectKey };
-    if (sub === "fulltext") return { kind: "itemFulltext", objectKey };
-    if (sub === "children") return { kind: "children", objectKey };
-    if (objectType === "collection" && sub === "items") {
-      return {
-        kind: "objects",
-        objectType: "item",
-        collectionKey: objectKey,
-        topOnly: parts[3] === "top",
-      };
-    }
-    return { kind: "objects", objectType, objectKey };
-  }
-
-  return { kind: "objects", objectType };
-}
-
-function envelopeFromRow(row, userId, username, displayName) {
+function envelopeFromRow(row, userId, username, displayName, extraMeta = {}) {
   const data = row.data || {};
   return {
     key: row.object_key,
@@ -710,7 +724,7 @@ function envelopeFromRow(row, userId, username, displayName) {
       name: displayName || username || String(userId),
     },
     links: {},
-    meta: {},
+    meta: { ...extraMeta },
     data: { ...data, key: row.object_key, version: Number(row.version) || 0 },
   };
 }
@@ -936,11 +950,50 @@ async function handleUserLibrary(request, userId, restPath) {
       });
     }
 
-    if (parsed.kind === "children") {
-      // Children are included in item payloads for MVP sync.
-      return new Response(JSON.stringify(format === "versions" ? {} : []), {
+    const origin = new URL(request.url).origin;
+    const includeTrashed = url.searchParams.get("includeTrashed") === "1";
+    const isIncremental = format === "versions" || since > 0;
+
+    if (parsed.kind === "tags") {
+      const itemRows = await listSyncedObjects(db, userId, "item", {
+        fullList: true,
+        includeDeleted: false,
+      });
+      const scoped = itemRows.filter((r) =>
+        itemMatchesScope(r.data || {}, parsed.scope || {}, {
+          includeTrashed: includeTrashed || parsed.scope?.trash,
+        }),
+      );
+      const { body, totalResults } = aggregateTagsFromItems(scoped, url, origin, userId);
+      return new Response(JSON.stringify(body), {
         status: 200,
-        headers,
+        headers: withTotalResults(headers, totalResults),
+      });
+    }
+
+    if (parsed.kind === "children") {
+      const itemRows = await listSyncedObjects(db, userId, "item", { fullList: true });
+      const children = itemRows.filter((r) =>
+        itemMatchesScope(r.data || {}, { parentItemKey: parsed.objectKey }, { includeTrashed }),
+      );
+      if (format === "versions") {
+        const versions = {};
+        for (const r of children) versions[r.object_key] = Number(r.version) || 0;
+        return new Response(JSON.stringify(versions), {
+          status: 200,
+          headers: withTotalResults(headers, children.length),
+        });
+      }
+      const queryFiltered = children.filter((r) => itemMatchesQuery(r.data || {}, url));
+      const { slice, total } = paginateSlice(
+        queryFiltered,
+        Number(url.searchParams.get("start") || 0),
+        Number(url.searchParams.get("limit") || 50),
+      );
+      const body = slice.map((r) => envelopeFromRow(r, userId, row.username, row.display_name));
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: withTotalResults(headers, total),
       });
     }
 
@@ -960,7 +1013,8 @@ async function handleUserLibrary(request, userId, restPath) {
         : null;
 
     const rows = await listSyncedObjects(db, userId, parsed.objectType, {
-      since: format === "versions" || since ? since : 0,
+      since: isIncremental ? since : 0,
+      fullList: !isIncremental && !keys,
       keys,
       includeDeleted: false,
     });
@@ -972,21 +1026,57 @@ async function handleUserLibrary(request, userId, restPath) {
     }
 
     if (parsed.objectKey && rows.length === 1) {
+      let extraMeta = {};
+      if (parsed.objectType === "item") {
+        const allItems = await listSyncedObjects(db, userId, "item", { fullList: true });
+        extraMeta = { numChildren: countChildItems(allItems, parsed.objectKey) };
+      }
       return new Response(
         JSON.stringify(
-          envelopeFromRow(rows[0], userId, row.username, row.display_name)
+          envelopeFromRow(rows[0], userId, row.username, row.display_name, extraMeta),
         ),
-        { status: 200, headers }
+        { status: 200, headers },
       );
     }
     if (parsed.objectKey && rows.length === 0) {
       return new Response(null, { status: 404, headers });
     }
 
-    const body = rows.map((r) =>
-      envelopeFromRow(r, userId, row.username, row.display_name)
-    );
-    return new Response(JSON.stringify(body), { status: 200, headers });
+    let working = rows;
+    let allItemsForMeta = null;
+    if (parsed.objectType === "item" && !keys) {
+      const scope = parsed.scope || {};
+      if (Object.keys(scope).length > 0) {
+        working = working.filter((r) =>
+          itemMatchesScope(r.data || {}, scope, { includeTrashed }),
+        );
+      }
+      if (!isIncremental) {
+        working = working.filter((r) => itemMatchesQuery(r.data || {}, url));
+      }
+      allItemsForMeta = await listSyncedObjects(db, userId, "item", { fullList: true });
+    }
+
+    let totalResults = working.length;
+    if (!isIncremental && !keys && !parsed.objectKey) {
+      const start = Number(url.searchParams.get("start") || 0);
+      const limit = Number(url.searchParams.get("limit") || 50);
+      const page = paginateSlice(working, start, limit);
+      working = page.slice;
+      totalResults = page.total;
+    }
+
+    const body = working.map((r) => {
+      let extraMeta = {};
+      if (parsed.objectType === "item" && allItemsForMeta) {
+        extraMeta = { numChildren: countChildItems(allItemsForMeta, r.object_key) };
+      }
+      return envelopeFromRow(r, userId, row.username, row.display_name, extraMeta);
+    });
+    return new Response(JSON.stringify(body), {
+      status: 200,
+      headers: withTotalResults(headers, totalResults),
+    });
   }
 
   // Writes: POST / PATCH objects, DELETE by keys
@@ -1108,7 +1198,7 @@ function corsHeaders(request) {
   const headers = {
     "Access-Control-Allow-Methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers":
-      "Content-Type, Authorization, Zotero-API-Key, If-Modified-Since-Version, If-Unmodified-Since-Version, Zotero-API-Version",
+      "Content-Type, Authorization, Openbentt-API-Key, Openbentt-API-Version, Zotero-API-Key, If-Modified-Since-Version, If-Unmodified-Since-Version, Zotero-API-Version",
     "Vary": "Origin",
   };
   if (origin) {
@@ -1122,6 +1212,7 @@ function corsHeaders(request) {
 
 export async function handlePortalRequest(request, pathname) {
   try {
+    pathname = normalizePortalPathname(pathname);
     if (request.method === "OPTIONS") {
       return new Response(null, {
         status: 204,
@@ -1135,6 +1226,9 @@ export async function handlePortalRequest(request, pathname) {
     if (pathname === "/api/auth/me" && request.method === "GET") return handleMe(request);
     if (pathname === "/api/auth/library" && request.method === "GET") {
       return handleAuthLibrary(request);
+    }
+    if (pathname === "/api/auth/web-library-config" && request.method === "GET") {
+      return handleWebLibraryConfig(request);
     }
     if (pathname === "/api/auth/connector/key" && request.method === "POST") {
       return handleConnectorKey(request);

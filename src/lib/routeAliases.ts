@@ -6,7 +6,7 @@ export const ROUTE_ALIASES: Record<string, string> = {
   "/voice": "/agent",
   "/scheduled": "/tasks",
   "/research": "/labs",
-  "/library": "/labs",
+  "/library": "/account",
   "/editor": "/notebook",
   "/compile": "/notebook",
   "/terminal": "/diagnostics",

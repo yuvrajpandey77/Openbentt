@@ -12,7 +12,7 @@ import {
   type PortalPanel,
   type PortalUser,
 } from "./portalSession";
-import { LibraryBrowser } from "./LibraryBrowser";
+import { OpenbenttWebLibrary } from "./OpenbenttWebLibrary";
 import { CONTACT_PAGE_URL, SUPPORT_EMAIL, supportMailto } from "@/lib/feedback";
 
 function errorMessage(code?: string) {
@@ -42,7 +42,10 @@ export default function AccountPage() {
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
   const [panel, setPanel] = useState<PortalPanel>(() =>
-    typeof window !== "undefined" ? panelFromHash(window.location.hash) : "account",
+    typeof window !== "undefined" ? panelFromHash(window.location.hash) : "library",
+  );
+  const [accountNavOpen, setAccountNavOpen] = useState(() =>
+    typeof window !== "undefined" ? panelFromHash(window.location.hash) !== "library" : false,
   );
   const [copied, setCopied] = useState(false);
   const [syncInfo, setSyncInfo] = useState<{ on?: boolean; lastSyncAt?: string | null } | null>(null);
@@ -71,13 +74,28 @@ export default function AccountPage() {
   }, []);
 
   useEffect(() => {
-    const onHash = () => setPanel(panelFromHash(window.location.hash));
+    const onHash = () => {
+      const next = panelFromHash(window.location.hash);
+      setPanel(next);
+      setAccountNavOpen(next !== "library");
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const id = window.location.hash.replace(/^#/, "").trim();
+    if (!id) {
+      window.history.replaceState(null, "", "/account#library");
+      setPanel("library");
+      setAccountNavOpen(false);
+    }
+  }, []);
+
   const selectPanel = useCallback((next: PortalPanel) => {
     setPanel(next);
+    setAccountNavOpen(next !== "library");
     setError("");
     setNotice("");
     const nextHash = `#${next}`;
@@ -246,6 +264,9 @@ export default function AccountPage() {
       title={titles[panel]}
       dashboard
       wideContent={panel === "library"}
+      hideDashHead={panel === "library"}
+      accountNavCollapsed={panel === "library" && !accountNavOpen}
+      onToggleAccountNav={() => setAccountNavOpen((open) => !open)}
       activePanel={panel}
       onPanelChange={selectPanel}
     >
@@ -336,7 +357,7 @@ export default function AccountPage() {
             <button type="button" className="ob-portal__btn-secondary" onClick={() => selectPanel("library")}>
               Browse library
             </button>
-            <a className="ob-portal__btn-secondary" href="/openbentt-connector-11.0.4.zip">
+            <a className="ob-portal__btn-secondary" href="/openbentt-connector-11.0.5.zip">
               Download browser extension
             </a>
           </div>
@@ -543,7 +564,7 @@ export default function AccountPage() {
       ) : null}
 
       {panel === "library" ? (
-        <LibraryBrowser onOpenSync={() => selectPanel("sync")} />
+        <OpenbenttWebLibrary onOpenSync={() => selectPanel("sync")} />
       ) : null}
     </PortalShell>
   );

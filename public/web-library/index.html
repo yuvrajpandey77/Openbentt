@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Openbentt Library</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="dark">
+	<link rel="icon" href="/openbentt-favicon.svg" type="image/svg+xml">
+	<link rel="apple-touch-icon" href="/openbentt-icon-128.png">
+	<link rel="stylesheet" href="/static/web-library/zotero-web-library.css">
+	<link rel="stylesheet" href="/static/web-library/openbentt-web-library.css">
+</head>
+<body>
+	<div id="openbentt-web-library"></div>
+	<script type="application/json" id="openbentt-web-library-config">{}</script>
+	<script type="application/json" id="openbentt-web-library-menu-config">{"desktop":[],"mobile":[]}</script>
+	<script>
+	(async function bootstrapOpenbenttWebLibrary() {
+		const configEl = document.getElementById('openbentt-web-library-config');
+		try {
+			const res = await fetch('/api/auth/web-library-config', { credentials: 'include' });
+			if (!res.ok) {
+				document.body.innerHTML = '<main style="font-family:system-ui;padding:2rem;color:#e0e0e0;background:#1e1e1e;min-height:100vh"><h1 style="margin:0 0 0.75rem;font-size:1.25rem">Openbentt Library</h1><p style="margin:0;color:#cfcfcf">Sign in to your Openbentt account to browse your synced library.</p><p style="margin:1rem 0 0"><a href="/account" style="color:#0078d4">Go to account</a></p></main>';
+				return;
+			}
+			const body = await res.json();
+			configEl.textContent = JSON.stringify(body.config || {});
+		} catch {
+			document.body.innerHTML = '<main style="font-family:system-ui;padding:2rem;color:#e0e0e0;background:#1e1e1e;min-height:100vh"><h1 style="margin:0 0 0.75rem;font-size:1.25rem">Openbentt Library</h1><p style="margin:0;color:#cfcfcf">Could not load library configuration.</p></main>';
+			return;
+		}
+		await new Promise(function (resolve, reject) {
+			const s = document.createElement('script');
+			s.src = '/static/web-library/zotero-web-library.js';
+			s.onload = resolve;
+			s.onerror = function () { reject(new Error('script')); };
+			document.body.appendChild(s);
+		});
+	})();
+	</script>
+</body>
+</html>

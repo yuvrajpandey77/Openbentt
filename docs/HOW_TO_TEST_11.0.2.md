@@ -21,7 +21,7 @@ The live site shows this only after the portal deploy of `main` finishes. Until 
 
 ## Connector
 
-1. Download `openbentt-connector-11.0.4.zip` from the download page, or from the GitHub release `desktop-v11.0.2`.
+1. Download `openbentt-connector-11.0.5.zip` from the download page, or from the GitHub release `desktop-v11.0.2`.
 2. Unzip it. In Brave, Chrome, or Edge open the extensions page, turn on Developer mode, and choose **Load unpacked**.
 3. Restart the browser after this install. Brave on this machine also loads the extension from `~/.config/chromium-flags.conf` on the next launch.
 4. With Openbentt running, open any normal web page. Click the Openbentt button. Choose a collection, add a tag, and save.

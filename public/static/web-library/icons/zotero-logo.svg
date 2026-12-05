@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<symbol id="zotero-logo-light" viewBox="0 0 96 26">
+		<rect x="0" y="3" width="20" height="20" rx="4" fill="#0078d4"/>
+		<text x="26" y="18" fill="#1e1e1e" font-family="system-ui, sans-serif" font-size="14" font-weight="600">Openbentt</text>
+	</symbol>
+	<symbol id="zotero-logo-dark" viewBox="0 0 96 26">
+		<rect x="0" y="3" width="20" height="20" rx="4" fill="#0078d4"/>
+		<text x="26" y="18" fill="#f0f0f0" font-family="system-ui, sans-serif" font-size="14" font-weight="600">Openbentt</text>
+	</symbol>
+	<use xlink:href="#zotero-logo-dark" viewBox="0 0 96 26"/>
+</svg>

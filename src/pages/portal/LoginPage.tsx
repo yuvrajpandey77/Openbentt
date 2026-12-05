@@ -73,10 +73,10 @@ export default function LoginPage() {
         return;
       }
       if (desktopSession && data.desktopLinked) {
-        navigate("/account?desktop=1", { replace: true });
+        navigate("/account?desktop=1#sync", { replace: true });
         return;
       }
-      navigate("/account", { replace: true });
+      navigate("/account#library", { replace: true });
     } catch {
       setError("Network error. Try again.");
     } finally {
@@ -100,7 +100,7 @@ export default function LoginPage() {
           first to use a different account.
         </p>
         <div className="ob-portal__actions ob-portal__actions--stack">
-          <Link to="/account" className="ob-portal__btn-primary">
+          <Link to="/account#library" className="ob-portal__btn-primary">
             Go to portal
           </Link>
           <button

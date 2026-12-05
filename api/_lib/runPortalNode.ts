@@ -29,11 +29,19 @@ function resolvePath(
       headers["x-forwarded-uri"] ||
       "",
   ).split("?")[0];
-  if (headerPath.startsWith("/api/auth/") || headerPath.startsWith("/api/zotero/")) {
+  if (
+    headerPath.startsWith("/api/auth/") ||
+    headerPath.startsWith("/api/zotero/") ||
+    headerPath.startsWith("/api/sync/")
+  ) {
     return headerPath;
   }
 
-  if (url.pathname.startsWith("/api/auth/") || url.pathname.startsWith("/api/zotero/")) {
+  if (
+    url.pathname.startsWith("/api/auth/") ||
+    url.pathname.startsWith("/api/zotero/") ||
+    url.pathname.startsWith("/api/sync/")
+  ) {
     return url.pathname;
   }
 

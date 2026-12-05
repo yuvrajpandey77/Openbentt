@@ -10,6 +10,11 @@ type PortalShellProps = {
   dashboard?: boolean;
   /** Expand dash content for multi-pane views like Library. */
   wideContent?: boolean;
+  /** Hide page heading for full-height embedded views (library SPA). */
+  hideDashHead?: boolean;
+  /** Collapse the account sidebar (library full chrome). */
+  accountNavCollapsed?: boolean;
+  onToggleAccountNav?: () => void;
   /** auth = narrow card; support = wider help card with product nav. */
   layout?: "auth" | "support";
   activePanel?: PortalPanel;
@@ -32,20 +37,30 @@ export function PortalShell({
   footer,
   dashboard = false,
   wideContent = false,
+  hideDashHead = false,
+  accountNavCollapsed = false,
+  onToggleAccountNav,
   layout = "auth",
   activePanel = "account",
   onPanelChange,
 }: PortalShellProps) {
   if (dashboard) {
+    const dashClass = [
+      "ob-portal",
+      "ob-portal--dashboard",
+      wideContent ? "ob-portal--wide" : null,
+      accountNavCollapsed ? "ob-portal--nav-collapsed" : null,
+    ]
+      .filter(Boolean)
+      .join(" ");
     return (
-      <div
-        className={
-          wideContent
-            ? "ob-portal ob-portal--dashboard ob-portal--wide"
-            : "ob-portal ob-portal--dashboard"
-        }
-      >
-        <aside className="ob-portal__side" aria-label="Account navigation">
+      <div className={dashClass}>
+        <aside
+          id="ob-portal-account-nav"
+          className="ob-portal__side"
+          aria-label="Account navigation"
+          hidden={accountNavCollapsed}
+        >
           <Link to="/" className="ob-portal__brand">
             <img src="/openbentt-logo.svg" alt="" width={28} height={28} />
             <span>Openbentt</span>
@@ -71,10 +86,33 @@ export function PortalShell({
           </div>
         </aside>
         <div className="ob-portal__dash-main">
-          <header className="ob-portal__dash-head">
-            <h1>{title}</h1>
-          </header>
-          <div className="ob-portal__dash-body">{children}</div>
+          {onToggleAccountNav ? (
+            <div className="ob-portal__dash-toolbar">
+              <button
+                type="button"
+                className="ob-portal__nav-toggle"
+                aria-expanded={!accountNavCollapsed}
+                aria-controls="ob-portal-account-nav"
+                onClick={onToggleAccountNav}
+              >
+                {accountNavCollapsed ? "Account menu" : "Hide account menu"}
+              </button>
+            </div>
+          ) : null}
+          {!hideDashHead ? (
+            <header className="ob-portal__dash-head">
+              <h1>{title}</h1>
+            </header>
+          ) : null}
+          <div
+            className={
+              hideDashHead
+                ? "ob-portal__dash-body ob-portal__dash-body--flush"
+                : "ob-portal__dash-body"
+            }
+          >
+            {children}
+          </div>
           {footer ? <div className="ob-portal__footer">{footer}</div> : null}
         </div>
       </div>
