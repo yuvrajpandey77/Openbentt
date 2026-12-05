@@ -1107,24 +1107,21 @@ async function handleUserLibrary(request, userId, restPath) {
     });
   }
 
-  // Writes: POST / PATCH objects, DELETE by keys
+  // Writes: POST (multi) / PATCH|PUT (single) / DELETE
   const ifUnmod = request.headers.get("if-unmodified-since-version");
-  if (ifUnmod != null && String(ifUnmod) !== String(version)) {
-    return new Response(JSON.stringify({ error: "Library version mismatch" }), {
-      status: 412,
-      headers: libraryHeaders(version),
-    });
-  }
 
   if (parsed.kind === "settings") {
     // Accept settings writes as no-ops that bump version so desktop sync proceeds.
+    if (ifUnmod != null && String(ifUnmod) !== String(version)) {
+      return new Response(JSON.stringify({ error: "Library version mismatch" }), {
+        status: 412,
+        headers: libraryHeaders(version),
+      });
+    }
     if (request.method === "POST" || request.method === "PUT" || request.method === "PATCH") {
       await readJson(request, 256_000).catch(() => ({}));
       const next = await bumpLibraryVersion(db, userId);
-      return new Response(JSON.stringify({}), {
-        status: 200,
-        headers: libraryHeaders(next),
-      });
+      return new Response(null, { status: 204, headers: libraryHeaders(next) });
     }
     if (request.method === "DELETE") {
       const next = await bumpLibraryVersion(db, userId);
@@ -1136,14 +1133,50 @@ async function handleUserLibrary(request, userId, restPath) {
     return json(404, { error: "Not found" }, headers);
   }
   const objectType = parsed.objectType;
+  const isSingleObjectWrite =
+    Boolean(parsed.objectKey) &&
+    (request.method === "PATCH" || request.method === "PUT");
 
-  if (request.method === "POST" || request.method === "PATCH") {
+  if (request.method === "POST" || request.method === "PATCH" || request.method === "PUT") {
     const payload = await readJson(request, 2_000_000);
     let objects = Array.isArray(payload) ? payload : [payload];
-    // Single-object PATCH/POST under /items/KEY injects the path key when omitted.
+    // Single-object PATCH/PUT/POST under /items/KEY injects the path key when omitted.
     if (parsed.objectKey && objects.length === 1 && !String(objects[0]?.key || "").trim()) {
       objects = [{ ...objects[0], key: parsed.objectKey }];
     }
+
+    if (isSingleObjectWrite) {
+      // Zotero single-object PATCH/PUT: If-Unmodified-Since-Version is the *object* version.
+      const existing = await listSyncedObjects(db, userId, objectType, {
+        keys: [parsed.objectKey],
+        includeDeleted: true,
+      });
+      const currentObjVersion = Number(existing[0]?.version || 0);
+      if (ifUnmod != null && String(ifUnmod) !== String(currentObjVersion)) {
+        return new Response(JSON.stringify({ error: "Object version mismatch" }), {
+          status: 412,
+          headers: libraryHeaders(version),
+        });
+      }
+      const { version: next } = await upsertSyncedObjects(
+        db,
+        userId,
+        objectType,
+        objects,
+        { username: row.username, displayName: row.display_name },
+      );
+      // 204 without a MultiWrite body — client uses SingleWriteResponse (body is an object).
+      return new Response(null, { status: 204, headers: libraryHeaders(next) });
+    }
+
+    // Multi-object POST: If-Unmodified-Since-Version is the library version.
+    if (ifUnmod != null && String(ifUnmod) !== String(version)) {
+      return new Response(JSON.stringify({ error: "Library version mismatch" }), {
+        status: 412,
+        headers: libraryHeaders(version),
+      });
+    }
+
     if (objects.length > SYNC_WRITE_BATCH_MAX) {
       return new Response(
         JSON.stringify({
@@ -1179,7 +1212,7 @@ async function handleUserLibrary(request, userId, restPath) {
       userId,
       objectType,
       objects,
-      { username: row.username, displayName: row.display_name }
+      { username: row.username, displayName: row.display_name },
     );
     return new Response(JSON.stringify(results), {
       status: 200,
@@ -1200,6 +1233,29 @@ async function handleUserLibrary(request, userId, restPath) {
       : parsed.objectKey
         ? [parsed.objectKey]
         : [];
+
+    if (ifUnmod != null) {
+      if (parsed.objectKey && keys.length === 1) {
+        // Single-object DELETE: client sends the object version.
+        const existing = await listSyncedObjects(db, userId, objectType, {
+          keys: [parsed.objectKey],
+          includeDeleted: true,
+        });
+        const currentObjVersion = Number(existing[0]?.version || 0);
+        if (String(ifUnmod) !== String(currentObjVersion)) {
+          return new Response(JSON.stringify({ error: "Object version mismatch" }), {
+            status: 412,
+            headers: libraryHeaders(version),
+          });
+        }
+      } else if (String(ifUnmod) !== String(version)) {
+        return new Response(JSON.stringify({ error: "Library version mismatch" }), {
+          status: 412,
+          headers: libraryHeaders(version),
+        });
+      }
+    }
+
     const next = await softDeleteSyncedObjects(db, userId, objectType, keys);
     return new Response(null, { status: 204, headers: libraryHeaders(next) });
   }
